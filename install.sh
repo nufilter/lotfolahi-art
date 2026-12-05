@@ -115,15 +115,16 @@ cat > /usr/local/bin/artschool <<'EOF'
 #!/usr/bin/env bash
 DIR=/opt/artschool
 case "${1:-help}" in
-  update)  bash "$DIR/install.sh" ;;
+  update)
+    # اول کد جدید گرفته می‌شود، بعد نصب‌کننده‌ی جدید اجرا می‌شود (تا دستورهای تازه هم نصب شوند)
+    if [ -d "$DIR/.git" ]; then
+      git -C "$DIR" fetch -q origin main && git -C "$DIR" reset -q --hard origin/main || { echo "✗ دریافت کد ناموفق بود"; exit 1; }
+    fi
+    bash "$DIR/install.sh" ;;
   restart) systemctl restart artschool && echo "✓ ری‌استارت شد" ;;
   status)  systemctl --no-pager status artschool ;;
   logs)    journalctl -u artschool -n 200 --no-pager ;;
-  apk)
-    URL=$(grep -E '^BASE_URL=' "$DIR/.env" | cut -d= -f2-)
-    DATA=$(grep -E '^DATA_DIR=' "$DIR/.env" | cut -d= -f2-); DATA=${DATA:-$DIR/data}
-    bash "$DIR/scripts/build_apk.sh" "$URL" "$DATA/app/lotfolahi-art.apk" "$DATA/app/keys" \
-      && echo "لینک دانلود برای هنرجویان:  $URL/app" ;;
+  apk)     cd "$DIR" && exec "$DIR/venv/bin/python" "$DIR/cli.py" apk "${@:2}" ;;
   help|-h|--help)
     cat <<H
 دستورهای سامانه آموزشگاه:

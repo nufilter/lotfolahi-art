@@ -194,6 +194,18 @@ def cmd_config(a):
     print("✓ ذخیره شد. برای اعمال: systemctl restart artschool")
 
 
+def cmd_apk(a):
+    """ساخت اپ اندروید (اگر دستور artschool قدیمی باشد هم کار می‌کند)."""
+    import subprocess
+    from app.config import settings
+    url = a.url or settings.BASE_URL
+    r = subprocess.call(["bash", str(BASE / "scripts" / "build_apk.sh"), url, str(settings.apk_path),
+                         str(settings.apk_dir / "keys")])
+    if r == 0:
+        print(f"لینک دانلود برای هنرجویان:  {url}/app")
+    sys.exit(r)
+
+
 def main():
     p = argparse.ArgumentParser(prog="artschool", description="مدیریت سامانه آموزشگاه")
     sp = p.add_subparsers(dest="cmd", required=True)
@@ -220,6 +232,9 @@ def main():
     g.add_argument("--port")
     g.set_defaults(f=cmd_gen_env)
     sp.add_parser("config").set_defaults(f=cmd_config)
+    ap = sp.add_parser("apk", help="ساخت اپ اندروید")
+    ap.add_argument("--url", help="آدرس سامانه (پیش‌فرض BASE_URL)")
+    ap.set_defaults(f=cmd_apk)
     a = p.parse_args()
     a.f(a)
 
