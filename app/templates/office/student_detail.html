@@ -8,7 +8,7 @@
 </div>
 <div class="stats">
   <div class="stat"><div class="v">{{ ens|selectattr('status','equalto','active')|list|length|fa }}</div><div class="l">کلاس فعال</div></div>
-  <div class="stat {{ 'r' if total_balance > 0 else '' }}"><div class="v">{{ total_balance|money }}</div><div class="l">مانده بدهی (تومان)</div></div>
+{% if user.role == 'admin' %}<div class="stat {{ 'r' if ledger.balance > 0 else '' }}"><div class="v">{{ (ledger.balance if ledger.balance >= 0 else -ledger.balance)|money }}</div><div class="l">{{ 'بستانکار' if ledger.balance < 0 else 'مانده بدهی' }} (تومان) · {{ m.fin_status(ledger.status) }}</div></div>{% endif %}
 </div>
 <div class="card">
   <dl class="kv">
@@ -27,34 +27,35 @@
   </form>
 </div>
 
-<h2 style="margin:18px 0 10px">کلاس‌ها و شهریه</h2>
+<h2 style="margin:18px 0 10px">کلاس‌ها</h2>
 {% for e in ens %}
 <div class="card">
   <div class="card-head"><div><h3><a href="/office/classes/{{ e.class_id }}">{{ e.klass.title }}</a></h3><small>{{ m.schedule(e.klass) }}</small></div>{{ m.enroll_status(e.status) }}</div>
   <dl class="kv">
+{% if user.role == 'admin' %}
     <dt>شهریه</dt><dd>{{ e.fee|money }}{% if e.discount %} − تخفیف {{ e.discount|money }}{% endif %} تومان</dd>
     <dt>پرداختی</dt><dd>{{ e.paid|money }} تومان</dd>
-    <dt>مانده</dt><dd>{{ m.money(e.balance, true) }}</dd>
+    <dt>مانده</dt><dd>{{ m.money(e.balance, true) }}</dd>{% endif %}
     <dt>حضور</dt><dd>{{ m.att_badges(att.get(e.class_id, {})) }}</dd>
   </dl>
-  {% if e.payments %}
+{% if user.role == 'admin' %}{% if e.payments %}
   <div class="table-wrap" style="margin-top:10px"><table><tr><th>تاریخ</th><th>مبلغ</th><th>روش</th><th></th></tr>
   {% for p in e.payments|sort(attribute='paid_at', reverse=true) %}
   <tr><td>{{ p.paid_at|jdate_only }}</td><td>{{ p.amount|money }}</td><td>{{ label('method', p.method) }}</td>
     <td style="white-space:nowrap"><a class="btn sec sm" href="/office/payments/{{ p.id }}/receipt">رسید</a>
     {% if user.role == 'admin' and p.method != 'online' %}<form class="inline" method="post" action="/office/payments/{{ p.id }}/delete" data-confirm="این پرداخت حذف شود؟ این کار در گزارش فعالیت ثبت می‌شود."><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger sm">حذف</button></form>{% endif %}</td></tr>
   {% endfor %}</table></div>
-  {% endif %}
-  <div class="actions" style="margin-top:12px">
+  {% endif %}{% endif %}
+  {% if user.role == 'admin' %}<div class="actions" style="margin-top:12px">
     {% if e.balance > 0 %}<a class="btn warm sm" href="/office/enrollments/{{ e.id }}/pay">{{ m.icon('wallet') }} ثبت پرداخت</a>
     <form class="inline" method="post" action="/office/enrollments/{{ e.id }}/remind"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="back" value="/office/students/{{ s.id }}"><button class="btn sec sm">{{ m.icon('sms') }} یادآوری پیامکی</button></form>{% endif %}
-  </div>
-  <details style="margin-top:12px"><summary>ویرایش ثبت‌نام / تخفیف / انصراف</summary>
+  </div>{% endif %}
+  <details style="margin-top:12px"><summary>ویرایش ثبت‌نام{% if user.role == 'admin' %} / تخفیف{% endif %} / انصراف</summary>
     <form method="post" action="/office/enrollments/{{ e.id }}/update" style="margin-top:10px">
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <div class="row c3">
-        <div class="field"><label>شهریه</label><input name="fee" data-money inputmode="numeric" dir="ltr" value="{{ e.fee }}"></div>
-        <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr" value="{{ e.discount }}"></div>
+        {% if user.role == 'admin' %}<div class="field"><label>شهریه</label><input name="fee" data-money inputmode="numeric" dir="ltr" value="{{ e.fee }}"></div>
+        <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr" value="{{ e.discount }}"></div>{% endif %}
         <div class="field"><label>وضعیت</label><select name="status">{% for k, v in STATUS.enroll.items() %}<option value="{{ k }}" {% if e.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
       </div>
       <div class="field"><label>یادداشت</label><input name="note" value="{{ e.note }}" maxlength="300"></div>
@@ -70,16 +71,18 @@
   {% if open_classes %}
   <form method="post" action="/office/enroll">
     <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="student_id" value="{{ s.id }}"><input type="hidden" name="back" value="/office/students/{{ s.id }}">
-    <div class="field"><label>کلاس</label><select name="class_id" required>{% for k in open_classes %}<option value="{{ k.id }}">{{ k.title }} — {{ k.fee|money }} تومان</option>{% endfor %}</select></div>
-    <div class="row c2">
+    <div class="field"><label>کلاس</label><select name="class_id" required>{% for k in open_classes %}<option value="{{ k.id }}">{{ k.title }}{% if user.role == 'admin' %} — {{ k.fee|money }} تومان{% endif %}</option>{% endfor %}</select></div>
+    {% if user.role == 'admin' %}<div class="row c2">
       <div class="field"><label>شهریه (خالی = شهریه کلاس)</label><input name="fee" data-money inputmode="numeric" dir="ltr"></div>
       <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr"></div>
-    </div>
+    </div>{% endif %}
     <button class="btn">ثبت‌نام</button>
   </form>
   {% else %}<p class="muted">کلاس باز دیگری برای ثبت‌نام وجود ندارد. <a href="/office/classes/new">ساخت کلاس</a></p>{% endif %}
 </div>
 {% endif %}
+
+{% if ledger %}<div id="finance" style="margin-top:18px">{% with led=ledger, admin=true %}{% include "_ledger.html" %}{% endwith %}</div>{% endif %}
 
 {% if evals %}
 <div class="card"><h2 style="margin-bottom:8px">ارزشیابی‌ها</h2>

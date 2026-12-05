@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from .config import settings, BASE_DIR
@@ -39,6 +40,8 @@ def create_app():
     app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY, session_cookie="art_session",
                        max_age=settings.SESSION_HOURS * 3600, same_site="lax", https_only=settings.COOKIE_SECURE)
 
+    app.add_middleware(GZipMiddleware, minimum_size=800)
+
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
         resp = await call_next(request)
@@ -66,8 +69,9 @@ def create_app():
     def health():
         return JSONResponse({"ok": True})
 
-    from .routers import auth, common, admin, office, teacher, student
-    for r in (auth.router, common.router, admin.router, office.router, teacher.router, student.router):
+    from .routers import auth, common, admin, office, teacher, student, calendar, attendance
+    for r in (auth.router, common.router, admin.router, office.router, teacher.router, student.router,
+              calendar.router, attendance.router):
         app.include_router(r)
 
     # ---------- خطاها به فارسی ----------

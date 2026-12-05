@@ -13,6 +13,7 @@ from ..services import payment as gateway
 from ..utils import ValidationError, money
 from ..web import render, redirect, get_brand
 from .common import visible_announcements
+from .calendar import today_reminders
 
 router = APIRouter()
 student_only = require_roles("student")
@@ -36,8 +37,10 @@ def _enrollments(db, s):
 def home(request: Request, db: Session = Depends(get_db), user=Depends(student_only)):
     s = _student(user)
     ens = _enrollments(db, s)
+    from . import shared
+    led = shared.student_ledger(db, s.id)
     return render(request, "student/home.html", {
-        "s": s, "ens": ens, "balance": sum(e.balance for e in ens),
+        "s": s, "ens": ens, "balance": led["balance"], "led": led, "today_rem": today_reminders(db, user),
         "news": db.scalars(visible_announcements(db, user).limit(3)).all()})
 
 
@@ -62,9 +65,16 @@ def class_detail(cid: int, request: Request, db: Session = Depends(get_db), user
 
 
 @router.get("/student/payments")
-def payments(request: Request, db: Session = Depends(get_db), user=Depends(student_only)):
+def payments_old():
+    return redirect("/student/finance")
+
+
+@router.get("/student/finance")
+def finance(request: Request, db: Session = Depends(get_db), user=Depends(student_only)):
+    from . import shared
     s = _student(user)
-    return render(request, "student/payments.html", {"ens": _enrollments(db, s), "online": settings.payment_enabled})
+    return render(request, "student/finance.html", {
+        "led": shared.student_ledger(db, s.id), "ens": _enrollments(db, s), "online": settings.payment_enabled})
 
 
 @router.post("/student/pay/{eid}")

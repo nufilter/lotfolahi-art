@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}وضعیت مالی{% endblock %}
+{% block content %}
+<div class="page-head"><h1>وضعیت مالی هنرجویان</h1>
+  <div class="actions"><a class="btn sec sm" href="/office/payments">{{ m.icon('list') }} پرداخت‌ها</a><a class="btn sec sm" href="/admin/reports">{{ m.icon('chart') }} گزارش</a></div></div>
+<div class="stats">
+  <div class="stat o"><div class="v">{{ month_income|money }}</div><div class="l">دریافتی این ماه</div></div>
+  <div class="stat r"><div class="v">{{ totals.debt|money }}</div><div class="l">جمع بدهی‌ها ({{ totals.debtor|fa }} نفر)</div></div>
+  <div class="stat"><div class="v">{{ totals.paid|money }}</div><div class="l">کل دریافتی</div></div>
+  <div class="stat y"><div class="v">{{ totals.credit|money }}</div><div class="l">بستانکاری ({{ totals.creditor|fa }} نفر)</div></div>
+</div>
+<form class="search" method="get"><input type="hidden" name="status" value="{{ status }}"><input name="q" value="{{ q }}" placeholder="جستجوی نام یا موبایل"><button class="btn sec">{{ m.icon('search') }}</button></form>
+<div class="tabs">
+  <a href="?" class="{{ 'on' if not status }}">همه</a>
+  <a href="?status=debtor" class="{{ 'on' if status == 'debtor' }}">بدهکار ({{ totals.debtor|fa }})</a>
+  <a href="?status=settled" class="{{ 'on' if status == 'settled' }}">تسویه ({{ totals.settled|fa }})</a>
+  <a href="?status=creditor" class="{{ 'on' if status == 'creditor' }}">بستانکار ({{ totals.creditor|fa }})</a>
+</div>
+<div class="card"><ul class="list">
+{% for r in rows %}
+<li><a class="rowlink" href="/office/students/{{ r.s.id }}#finance"><div class="avatar {{ 'o' if r.status == 'debtor' }}">{{ r.s.first_name[:1] }}</div>
+  <div class="grow"><div class="t">{{ r.s.full_name }} {{ m.demo(r.s) }}</div>
+  <div class="s">شهریه {{ r.charged|money }} · پرداختی {{ r.paid|money }}</div>
+  {% if r.charged %}<div class="progress" style="margin-top:4px;height:5px"><i style="width:{{ [r.paid * 100 // r.charged, 100]|min }}%"></i></div>{% endif %}</div></a>
+  <div style="text-align:left">{{ m.fin_status(r.status) }}{% if r.balance != 0 %}<div class="money {{ 'neg' if r.balance > 0 }}" style="font-size:.9rem;margin-top:2px">{{ (r.balance if r.balance > 0 else -r.balance)|money }}</div>{% endif %}</div></li>
+{% else %}<li>{{ m.empty('موردی پیدا نشد.') }}</li>{% endfor %}
+</ul></div>
+{% endblock %}

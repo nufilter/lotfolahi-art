@@ -1,0 +1,27 @@
+{# پارامترها: led (خروجی student_ledger)، admin (bool) #}
+{% import "_m.html" as m %}
+<div class="stats">
+  <div class="stat"><div class="v">{{ led.charged|money }}</div><div class="l">جمع شهریه‌ها (تومان)</div></div>
+  <div class="stat y"><div class="v">{{ led.paid|money }}</div><div class="l">جمع پرداختی (تومان)</div></div>
+  <div class="stat {{ 'r' if led.balance > 0 else '' }}"><div class="v">{{ (led.balance if led.balance >= 0 else -led.balance)|money }}</div><div class="l">{{ 'مانده بدهی' if led.balance > 0 else ('بستانکار' if led.balance < 0 else 'مانده') }} (تومان)</div></div>
+  <div class="stat p"><div class="v" style="font-size:1.05rem">{{ m.fin_status(led.status) }}</div><div class="l">وضعیت مالی</div></div>
+</div>
+{% if led.charged %}
+<div class="progress" style="margin:-4px 0 14px;height:10px"><i style="width:{{ [led.paid * 100 // led.charged, 100]|min }}%"></i></div>
+{% endif %}
+<div class="card">
+  <h2 style="margin-bottom:8px">تراز مالی (دفتر حساب)</h2>
+  {% if led.rows %}
+  <div class="table-wrap"><table class="ledger">
+    <tr><th>تاریخ</th><th>شرح</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th>{% if admin %}<th></th>{% endif %}</tr>
+    {% for r in led.rows %}
+    <tr><td style="white-space:nowrap">{{ r.date|jdate_only }}</td><td>{{ r.desc }}</td>
+      <td class="num">{{ r.debit|money if r.debit else '—' }}</td>
+      <td class="num pos">{{ r.credit|money if r.credit else '—' }}</td>
+      <td class="num {{ 'neg' if r.balance > 0 }}">{{ (r.balance if r.balance >= 0 else -r.balance)|money }}{% if r.balance < 0 %} <small>بس</small>{% endif %}</td>
+      {% if admin %}<td>{% if r.payment %}<a class="btn sec sm" href="/office/payments/{{ r.payment.id }}/receipt">رسید</a>{% endif %}</td>{% endif %}</tr>
+    {% endfor %}
+    <tr class="total"><td colspan="2">جمع</td><td class="num">{{ led.charged|money }}</td><td class="num">{{ led.paid|money }}</td><td class="num">{{ (led.balance if led.balance >= 0 else -led.balance)|money }}</td>{% if admin %}<td></td>{% endif %}</tr>
+  </table></div>
+  {% else %}{{ m.empty('هنوز شهریه یا پرداختی ثبت نشده است.') }}{% endif %}
+</div>

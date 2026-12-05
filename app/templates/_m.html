@@ -29,3 +29,5 @@
 {% endmacro %}
 
 {% macro schedule(k) %}{{ k.weekdays|weekdays }}{% if k.start_time %} · <span class="ltr">{{ k.start_time|fa }}{% if k.end_time %}–{{ k.end_time|fa }}{% endif %}</span>{% endif %}{% endmacro %}
+
+{% macro fin_status(st) %}<span class="pill {{ {'debtor':'r','settled':'','creditor':'y','none':'g'}[st] }}">{{ {'debtor':'بدهکار','settled':'تسویه ✓','creditor':'بستانکار','none':'بدون شهریه'}[st] }}</span>{% endmacro %}

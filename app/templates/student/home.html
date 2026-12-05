@@ -4,9 +4,16 @@
 <div class="page-head"><div><h1>سلام، {{ s.first_name }} 🎨</h1><div class="sub">«{{ brand.slogan }}»</div></div></div>
 <div class="stats">
   <div class="stat"><div class="v">{{ ens|selectattr('status','equalto','active')|list|length|fa }}</div><div class="l">کلاس فعال</div></div>
-  <div class="stat {{ 'r' if balance > 0 else '' }}"><div class="v">{{ balance|money }}</div><div class="l">مانده شهریه (تومان)</div></div>
+  <a class="stat {{ 'r' if balance > 0 else '' }}" href="/student/finance" style="text-decoration:none"><div class="v">{{ (balance if balance >= 0 else -balance)|money }}</div><div class="l">{{ 'مانده شهریه' if balance >= 0 else 'بستانکار' }} (تومان) · {{ m.fin_status(led.status) }}</div></a>
 </div>
-{% if balance > 0 %}<div class="alert warning">مانده‌ی شهریه‌ی شما {{ balance|money }} تومان است. <a href="/student/payments">جزئیات</a></div>{% endif %}
+<a class="card" href="/student/finance" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit">
+  <div class="avatar {{ 'o' if balance > 0 }}">{{ m.icon('wallet') }}</div>
+  <div class="grow" style="flex:1"><b>وضعیت مالی من</b><br><small class="muted">شهریه {{ led.charged|money }} · پرداختی {{ led.paid|money }} تومان</small>
+  {% if led.charged %}<div class="progress" style="margin-top:6px"><i style="width:{{ [led.paid * 100 // led.charged, 100]|min }}%"></i></div>{% endif %}</div>
+  {{ m.fin_status(led.status) }}
+</a>
+{% if today_rem %}<div class="card"><div class="card-head"><h2>یادآوری‌های امروز</h2><a href="/calendar">تقویم</a></div>
+<ul class="list">{% for r in today_rem %}<li><div class="avatar">{{ m.icon('bell') }}</div><div class="grow"><div class="t">{{ r.title }}</div><small>{{ r.time|fa }}</small></div></li>{% endfor %}</ul></div>{% endif %}
 <h2 style="margin:6px 0 10px">کلاس‌های من</h2>
 {% for e in ens %}
 <a class="card" href="/student/classes/{{ e.class_id }}" style="display:block;color:inherit;text-decoration:none">

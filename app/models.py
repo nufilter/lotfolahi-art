@@ -27,6 +27,7 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     specialty: Mapped[str] = mapped_column(String(200), default="")  # برای استاد
     session_version: Mapped[int] = mapped_column(Integer, default=1)  # با تغییر رمز، نشست‌های قبلی باطل می‌شوند
+    theme: Mapped[str] = mapped_column(String(20), default="")  # تم انتخابی کاربر
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -227,6 +228,24 @@ class Announcement(Base):
 
     klass: Mapped["ClassGroup | None"] = relationship()
     author: Mapped["User | None"] = relationship()
+
+
+class Reminder(Base):
+    """یادآوری تقویم — شخصی یا مشترک (برای همه، کارکنان، هنرجویان یا یک کلاس)."""
+    __tablename__ = "reminders"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    note: Mapped[str] = mapped_column(Text, default="")
+    date: Mapped[date] = mapped_column(Date, index=True)
+    time: Mapped[str] = mapped_column(String(5), default="")
+    scope: Mapped[str] = mapped_column(String(10), default="personal")  # personal | all | staff | students | class
+    class_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="CASCADE"), nullable=True)
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    owner: Mapped["User"] = relationship()
+    klass: Mapped["ClassGroup | None"] = relationship()
 
 
 class SmsLog(Base):

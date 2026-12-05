@@ -24,7 +24,7 @@
     <div class="field"><label>تاریخ پایان</label><input name="end_date" dir="ltr" inputmode="numeric" placeholder="1403/11/15" value="{{ v('end_date', k.end_date|jdate_input if k else '') }}"></div>
   </div>
   <div class="row c3">
-    <div class="field"><label>شهریه (خالی = شهریه درس)</label><input name="fee" data-money inputmode="numeric" dir="ltr" value="{{ v('fee', k.fee if k else '') }}"><div class="hint" data-money-hint></div></div>
+    {% if user.role == 'admin' %}<div class="field"><label>شهریه (خالی = شهریه درس)</label><input name="fee" data-money inputmode="numeric" dir="ltr" value="{{ v('fee', k.fee if k else '') }}"><div class="hint" data-money-hint></div></div>{% endif %}
     <div class="field"><label>ظرفیت</label><input name="capacity" inputmode="numeric" dir="ltr" value="{{ v('capacity', k.capacity if k else 10) }}"></div>
     <div class="field"><label>تعداد جلسات</label><input name="sessions_count" inputmode="numeric" dir="ltr" value="{{ v('sessions_count', k.sessions_count if k else '') }}"></div>
   </div>

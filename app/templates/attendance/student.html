@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}حضور و غیاب من{% endblock %}
+{% block content %}
+<div class="page-head"><h1>حضور و غیاب من</h1></div>
+{% for x in cls %}
+<div class="card">
+  <div class="card-head" style="margin-bottom:6px"><h3><a href="/student/classes/{{ x.e.class_id }}">{{ x.e.klass.title }}</a></h3>
+  {% if x.rate is not none %}<span class="pill {{ '' if x.rate >= 85 else ('y' if x.rate >= 70 else 'r') }}">{{ x.rate|fa }}٪ حضور</span>{% endif %}</div>
+  {{ m.att_badges(x.c) }}
+  {% if x.rate is not none %}<div class="progress" style="margin-top:8px"><i style="width:{{ x.rate }}%"></i></div>{% endif %}
+</div>
+{% else %}<div class="card">{{ m.empty('هنوز در کلاسی ثبت‌نام نشده‌اید.') }}</div>{% endfor %}
+{% if recent %}
+<div class="card"><h2 style="margin-bottom:6px">جلسات اخیر</h2>
+<ul class="list">{% for se, a in recent %}<li><div class="grow"><div class="t">{{ se.date|jdate_long }}</div><div class="s">{{ se.klass.title }}{% if se.topic %} · {{ se.topic }}{% endif %}</div>{% if a.note %}<small>{{ a.note }}</small>{% endif %}</div>
+{% if se.status == 'canceled' %}<span class="pill g">لغو</span>{% else %}<span class="pill {{ {'present':'','absent':'r','late':'y','excused':'g'}[a.status] }}">{{ label('attendance', a.status) }}</span>{% endif %}</li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

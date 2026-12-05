@@ -20,6 +20,7 @@ from . import shared
 
 router = APIRouter(prefix="/office")
 staff = require_roles("admin", "secretary")
+admin_only = require_roles("admin")  # بخش مالی فقط برای مدیر
 
 
 def _int(v, default=0):
@@ -34,28 +35,38 @@ def _int(v, default=0):
 def dashboard(request: Request, db: Session = Depends(get_db), user=Depends(staff)):
     if user.role == "admin":
         return redirect("/admin")
-    return render(request, "office/dashboard.html", dashboard_context(db))
+    from .calendar import today_reminders
+    ctx = dashboard_context(db, finance=False)
+    ctx["today_rem"] = today_reminders(db, user)
+    return render(request, "office/dashboard.html", ctx)
 
 
-def dashboard_context(db):
+def dashboard_context(db, finance=True):
     today = date.today()
     jt = jdatetime.date.today()
     month_start = jdatetime.date(jt.year, jt.month, 1).togregorian()
     start_dt = datetime.combine(today, datetime.min.time())
-    return {
+    ctx = {
+        "finance": finance,
         "students_count": db.scalar(select(func.count()).select_from(Student).where(Student.status == "active")),
         "classes_count": db.scalar(select(func.count()).select_from(ClassGroup)
                                    .where(ClassGroup.status.in_(["open", "running"]))),
-        "today_income": shared.total_paid(db, start_dt, start_dt + timedelta(days=1)),
-        "month_income": shared.total_paid(db, datetime.combine(month_start, datetime.min.time())),
-        "debts": shared.outstanding_enrollments(db),
         "today_classes": shared.todays_classes(db),
-        "recent_payments": db.scalars(select(Payment).options(
-            selectinload(Payment.enrollment).selectinload(Enrollment.student),
-            selectinload(Payment.enrollment).selectinload(Enrollment.klass))
-            .order_by(Payment.paid_at.desc(), Payment.id.desc()).limit(6)).all(),
         "demo_count": db.scalar(select(func.count()).select_from(Student).where(Student.is_demo.is_(True))),
     }
+    if finance:
+        ctx.update({
+            "today_income": shared.total_paid(db, start_dt, start_dt + timedelta(days=1)),
+            "month_income": shared.total_paid(db, datetime.combine(month_start, datetime.min.time())),
+            "debts": shared.outstanding_enrollments(db),
+            "recent_payments": db.scalars(select(Payment).options(
+                selectinload(Payment.enrollment).selectinload(Enrollment.student),
+                selectinload(Payment.enrollment).selectinload(Enrollment.klass))
+                .order_by(Payment.paid_at.desc(), Payment.id.desc()).limit(6)).all(),
+        })
+    else:
+        ctx["new_students"] = db.scalars(select(Student).order_by(Student.created_at.desc()).limit(6)).all()
+    return ctx
 
 
 @router.get("/more")
@@ -158,6 +169,7 @@ def student_detail(sid: int, request: Request, db: Session = Depends(get_db), us
     enrolled_ids = {e.class_id for e in ens}
     return render(request, "office/student_detail.html", {
         "s": s, "ens": ens, "att": att, "evals": evals,
+        "ledger": shared.student_ledger(db, s.id) if user.role == "admin" else None,
         "open_classes": [k for k in open_classes if k.id not in enrolled_ids],
         "total_balance": sum(e.balance for e in ens if e.status != "withdrawn")})
 
@@ -254,13 +266,14 @@ def courses(request: Request, db: Session = Depends(get_db), user=Depends(staff)
     return render(request, "office/courses.html", {"items": items})
 
 
-def _course_from_form(form, c=None):
+def _course_from_form(form, c=None, can_fee=True):
     c = c or Course()
     c.title = require_text(form.get("title"), "عنوان درس", 120)
     c.category = opt_text(form.get("category"), 60)
     c.level = opt_text(form.get("level"), 40)
     c.description = opt_text(form.get("description"), 3000)
-    c.default_fee = parse_int(form.get("default_fee"), "شهریه پیش‌فرض", 0, 10**11)
+    if can_fee:
+        c.default_fee = parse_int(form.get("default_fee"), "شهریه پیش‌فرض", 0, 10**11)
     c.default_sessions = parse_int(form.get("default_sessions"), "تعداد جلسات", 1, 500, default=8)
     c.is_active = form.get("is_active", "1") == "1"
     return c
@@ -275,7 +288,7 @@ def course_new(request: Request, user=Depends(staff)):
 async def course_create(request: Request, db: Session = Depends(get_db), user=Depends(staff)):
     form = await read_form(request)
     try:
-        c = _course_from_form(form)
+        c = _course_from_form(form, can_fee=user.role == "admin")
     except ValidationError as e:
         return render(request, "office/course_form.html", {"c": None, "form": form, "error": str(e)}, 422)
     db.add(c)
@@ -296,7 +309,7 @@ async def course_update(cid: int, request: Request, db: Session = Depends(get_db
     c = db.get(Course, cid) or _raise(NotFound("درس پیدا نشد."))
     form = await read_form(request)
     try:
-        _course_from_form(form, c)
+        _course_from_form(form, c, can_fee=user.role == "admin")
     except ValidationError as e:
         db.rollback()
         return render(request, "office/course_form.html", {"c": c, "form": form, "error": str(e)}, 422)
@@ -331,7 +344,8 @@ def _class_form_ctx(db, k=None, form=None, error=None):
                                    .order_by(User.full_name)).all()}
 
 
-def _class_from_form(db, form, k=None):
+def _class_from_form(db, form, k=None, can_fee=True):
+    is_new = k is None
     k = k or ClassGroup()
     course = db.get(Course, _int(form.get("course_id")))
     if not course:
@@ -358,7 +372,10 @@ def _class_from_form(db, form, k=None):
     if k.start_date and k.end_date and k.end_date < k.start_date:
         raise ValidationError("تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد.")
     k.capacity = parse_int(form.get("capacity"), "ظرفیت", 1, 500, default=10)
-    k.fee = parse_int(form.get("fee"), "شهریه", 0, 10**11, default=course.default_fee)
+    if can_fee:
+        k.fee = parse_int(form.get("fee"), "شهریه", 0, 10**11, default=course.default_fee)
+    elif is_new:
+        k.fee = course.default_fee
     k.sessions_count = parse_int(form.get("sessions_count"), "تعداد جلسات", 1, 500, default=course.default_sessions)
     k.room = opt_text(form.get("room"), 60)
     st = form.get("status", "open")
@@ -375,7 +392,7 @@ def class_new(request: Request, db: Session = Depends(get_db), user=Depends(staf
 async def class_create(request: Request, db: Session = Depends(get_db), user=Depends(staff)):
     form = await read_form(request)
     try:
-        k = _class_from_form(db, form)
+        k = _class_from_form(db, form, can_fee=user.role == "admin")
     except ValidationError as e:
         return render(request, "office/class_form.html", _class_form_ctx(db, None, form, str(e)), 422)
     db.add(k)
@@ -411,7 +428,7 @@ async def class_update(cid: int, request: Request, db: Session = Depends(get_db)
     k = shared.get_class(db, cid, user)
     form = await read_form(request)
     try:
-        _class_from_form(db, form, k)
+        _class_from_form(db, form, k, can_fee=user.role == "admin")
     except ValidationError as e:
         db.rollback()
         return render(request, "office/class_form.html", _class_form_ctx(db, k, form, str(e)), 422)
@@ -452,8 +469,11 @@ def _do_enroll(db, request, user, k, form):
     active = sum(1 for e in k.enrollments if e.status == "active")
     if active >= k.capacity:
         raise ValidationError(f"ظرفیت این کلاس ({fa(k.capacity)} نفر) تکمیل است.")
-    discount = parse_int(form.get("discount"), "تخفیف", 0, 10**11)
-    fee = parse_int(form.get("fee"), "شهریه", 0, 10**11, default=k.fee)
+    if user.role == "admin":
+        discount = parse_int(form.get("discount"), "تخفیف", 0, 10**11)
+        fee = parse_int(form.get("fee"), "شهریه", 0, 10**11, default=k.fee)
+    else:
+        discount, fee = 0, k.fee
     if discount > fee:
         raise ValidationError("تخفیف نمی‌تواند بیشتر از شهریه باشد.")
     if existing:
@@ -473,8 +493,9 @@ def _do_enroll(db, request, user, k, form):
 async def enrollment_update(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(staff)):
     e = db.get(Enrollment, eid) or _raise(NotFound("ثبت‌نام پیدا نشد."))
     form = await read_form(request)
-    e.fee = parse_int(form.get("fee"), "شهریه", 0, 10**11, default=e.fee)
-    e.discount = parse_int(form.get("discount"), "تخفیف", 0, 10**11)
+    if user.role == "admin":
+        e.fee = parse_int(form.get("fee"), "شهریه", 0, 10**11, default=e.fee)
+        e.discount = parse_int(form.get("discount"), "تخفیف", 0, 10**11, default=e.discount)
     if e.discount > e.fee:
         raise ValidationError("تخفیف نمی‌تواند بیشتر از شهریه باشد.")
     st = form.get("status", e.status)
@@ -510,7 +531,7 @@ async def class_attendance_save(cid: int, request: Request, db: Session = Depend
 
 # ================= مالی =================
 @router.get("/payments")
-def payments(request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+def payments(request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     since = parse_jdate(request.query_params.get("from"), "از تاریخ")
     until = parse_jdate(request.query_params.get("to"), "تا تاریخ")
     method = request.query_params.get("method", "")
@@ -535,19 +556,19 @@ def payments(request: Request, db: Session = Depends(get_db), user=Depends(staff
 
 
 @router.get("/debts")
-def debts(request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+def debts(request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     items = shared.outstanding_enrollments(db)
     return render(request, "office/debts.html", {"items": items, "total": sum(e.balance for e in items)})
 
 
 @router.get("/enrollments/{eid}/pay")
-def payment_new(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+def payment_new(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     e = db.get(Enrollment, eid) or _raise(NotFound("ثبت‌نام پیدا نشد."))
     return render(request, "office/payment_form.html", {"e": e, "form": {}})
 
 
 @router.post("/enrollments/{eid}/pay")
-async def payment_create(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+async def payment_create(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     e = db.get(Enrollment, eid) or _raise(NotFound("ثبت‌نام پیدا نشد."))
     form = await read_form(request)
     try:
@@ -576,13 +597,13 @@ async def payment_create(eid: int, request: Request, db: Session = Depends(get_d
 
 
 @router.get("/payments/{pid}/receipt")
-def receipt(pid: int, request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+def receipt(pid: int, request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     p = db.get(Payment, pid) or _raise(NotFound("پرداخت پیدا نشد."))
     return render(request, "receipt.html", {"p": p, "e": p.enrollment})
 
 
 @router.post("/payments/{pid}/delete")
-async def payment_delete(pid: int, request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+async def payment_delete(pid: int, request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     await read_form(request)
     if user.role != "admin":
         raise Forbidden("فقط مدیر می‌تواند پرداخت را حذف کند.")
@@ -617,6 +638,8 @@ async def sms_send(request: Request, db: Session = Depends(get_db), user=Depends
         k = db.get(ClassGroup, _int(form.get("class_id"))) or _raise(ValidationError("کلاس را انتخاب کنید."))
         phones = [e.student.phone for e in shared.class_roster(db, k) if e.status == "active"]
     elif target == "debtors":
+        if user.role != "admin":
+            raise Forbidden("ارسال به بدهکاران فقط برای مدیر است.")
         phones = list({e.student.phone for e in shared.outstanding_enrollments(db)})
     if not phones:
         raise ValidationError("گیرنده‌ای برای ارسال پیدا نشد.")
@@ -632,7 +655,7 @@ async def sms_send(request: Request, db: Session = Depends(get_db), user=Depends
 
 
 @router.post("/enrollments/{eid}/remind")
-async def remind(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(staff)):
+async def remind(eid: int, request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
     form = await read_form(request)
     back = form.get("back") or "/office/debts"
     if not back.startswith("/office/") or back.startswith("//"):
@@ -650,3 +673,30 @@ async def remind(eid: int, request: Request, db: Session = Depends(get_db), user
                     "disabled": "پیامک ارسال نشد: سرویس پیامک پیکربندی نشده است."}[log.status],
           "success" if log.status == "sent" else "warning")
     return redirect(back)
+
+
+# ================= وضعیت مالی هنرجویان (فقط مدیر) =================
+@router.get("/finance")
+def finance(request: Request, db: Session = Depends(get_db), user=Depends(admin_only)):
+    rows = shared.all_student_balances(db)
+    st = request.query_params.get("status", "")
+    q = to_en_digits(request.query_params.get("q", "")).strip()
+    totals = {"charged": sum(r["charged"] for r in rows), "paid": sum(r["paid"] for r in rows),
+              "debt": sum(r["balance"] for r in rows if r["balance"] > 0),
+              "credit": -sum(r["balance"] for r in rows if r["balance"] < 0),
+              "debtor": sum(1 for r in rows if r["status"] == "debtor"),
+              "settled": sum(1 for r in rows if r["status"] == "settled"),
+              "creditor": sum(1 for r in rows if r["status"] == "creditor")}
+    if st in ("debtor", "settled", "creditor"):
+        rows = [r for r in rows if r["status"] == st]
+    else:
+        rows = [r for r in rows if r["status"] != "none"]
+    if q:
+        rows = [r for r in rows if q in r["s"].full_name or q in r["s"].phone]
+    if st == "debtor" or not st:
+        rows.sort(key=lambda r: -r["balance"])
+    jt = jdatetime.date.today()
+    month_start = jdatetime.date(jt.year, jt.month, 1).togregorian()
+    return render(request, "office/finance.html", {
+        "rows": rows, "totals": totals, "status": st, "q": q,
+        "month_income": shared.total_paid(db, datetime.combine(month_start, datetime.min.time()))})

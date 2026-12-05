@@ -93,6 +93,9 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        if (Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         s.setUserAgentString(s.getUserAgentString() + " LotfolahiArtApp/" + Config.VERSION);
 
         CookieManager cm = CookieManager.getInstance();
@@ -287,6 +290,19 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public void setBarColor(final String hex) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        int c = Color.parseColor(hex);
+                        if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(c);
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void print() {
             runOnUiThread(new Runnable() {

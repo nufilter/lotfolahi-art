@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}تقویم{% endblock %}
+{% block content %}
+<div class="page-head"><h1>تقویم</h1>
+  {% if (y, m) != (today_j.year, today_j.month) %}<a class="btn sec sm" href="/calendar">امروز</a>{% endif %}</div>
+<div class="card cal">
+  <div class="cal-head">
+    <a class="iconbtn" href="/calendar?y={{ prev[0] }}&m={{ prev[1] }}" aria-label="ماه قبل">{{ m.icon('back') }}</a>
+    <b>{{ month_name }} {{ y|fa }}</b>
+    <a class="iconbtn" href="/calendar?y={{ next[0] }}&m={{ next[1] }}" aria-label="ماه بعد" style="transform:scaleX(-1)">{{ m.icon('back') }}</a>
+  </div>
+  <div class="cal-grid">
+    {% for w in ['ش','ی','د','س','چ','پ','ج'] %}<div class="cal-wd {{ 'fri' if loop.last }}">{{ w }}</div>{% endfor %}
+    {% for c in cells %}
+      {% if c %}
+      <a class="cal-day {{ 'today' if c.today }} {{ 'sel' if c.d == d_sel }} {{ 'off' if c.fri or c.holiday }}" href="/calendar?y={{ y }}&m={{ m }}&d={{ c.d }}">
+        <span>{{ c.d|fa }}</span>
+        <i class="dots">{% if c.cls %}<em class="dc"></em>{% endif %}{% if c.rem %}<em class="dr"></em>{% endif %}</i>
+      </a>
+      {% else %}<div></div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="cal-legend"><span><em class="dc"></em> کلاس</span><span><em class="dr"></em> یادآوری</span><span style="color:var(--err)">■ تعطیل</span></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>{{ sel_g|jdate_long }}</h2>{% if sel_holiday %}<span class="pill r">{{ sel_holiday }}</span>{% endif %}</div>
+  <ul class="list">
+    {% for k in sel_classes %}
+    <li><div class="avatar">{{ m.icon('palette') }}</div><div class="grow"><div class="t">{{ k.title }}</div>
+      <div class="s"><span class="ltr">{{ k.start_time|fa }}{% if k.end_time %}–{{ k.end_time|fa }}{% endif %}</span>{% if k.room %} · {{ k.room }}{% endif %}{% if k.teacher and user.role != 'teacher' %} · {{ k.teacher.full_name }}{% endif %}</div></div>
+      {% if user.role == 'teacher' %}<a class="btn sec sm" href="/teacher/classes/{{ k.id }}/attendance?date={{ sel_g|jdate_input }}">حضور</a>{% elif user.role in ('admin','secretary') %}<a class="btn sec sm" href="/office/classes/{{ k.id }}/attendance?date={{ sel_g|jdate_input }}">حضور</a>{% endif %}</li>
+    {% endfor %}
+    {% for r in sel_rems %}
+    <li><div class="avatar o">{{ m.icon('bell') }}</div><div class="grow"><div class="t">{{ r.title }}</div>
+      <div class="s">{% if r.time %}<span class="ltr">{{ r.time|fa }}</span> · {% endif %}{% if r.scope == 'personal' %}شخصی{% elif r.scope == 'class' %}{{ r.klass.title if r.klass else 'کلاس' }}{% else %}برای {{ {'all':'همه','staff':'کارکنان','students':'هنرجویان'}[r.scope] }}{% endif %}{% if r.owner_id != user.id %} · از {{ r.owner.full_name }}{% endif %}</div>
+      {% if r.note %}<div class="s" style="white-space:pre-line">{{ r.note }}</div>{% endif %}</div>
+      {% if r.owner_id == user.id or user.role == 'admin' %}<form class="inline" method="post" action="/calendar/reminders/{{ r.id }}/delete" data-confirm="این یادآوری حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger sm" aria-label="حذف">✕</button></form>{% endif %}</li>
+    {% endfor %}
+    {% if not sel_classes and not sel_rems %}<li>{{ m.empty('برای این روز برنامه‌ای نیست.') }}</li>{% endif %}
+  </ul>
+  <details style="margin-top:10px" {% if not sel_rems and not sel_classes %}open{% endif %}><summary>افزودن یادآوری برای این روز</summary>
+    <form method="post" action="/calendar/reminders" style="margin-top:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="field"><label>عنوان</label><input name="title" required maxlength="160" placeholder="مثلاً: خرید بوم و رنگ"></div>
+      <div class="row c2">
+        <div class="field"><label>تاریخ</label><input name="date" dir="ltr" inputmode="numeric" value="{{ sel_g|jdate_input }}"></div>
+        <div class="field"><label>ساعت (اختیاری)</label><input name="time" type="time" dir="ltr"></div>
+      </div>
+      <div class="field"><label>توضیح</label><textarea name="note" maxlength="2000" style="min-height:60px"></textarea></div>
+      {% if scopes|length > 1 %}
+      <div class="row c2">
+        <div class="field"><label>چه کسانی ببینند؟</label><select name="scope">{% for k, v in scopes.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label>کلاس (برای «یک کلاس»)</label><select name="class_id"><option value="">—</option>{% for k in share_classes %}<option value="{{ k.id }}">{{ k.title }}</option>{% endfor %}</select></div>
+      </div>
+      {% endif %}
+      <button class="btn warm">{{ m.icon('plus') }} ثبت یادآوری</button>
+    </form>
+  </details>
+</div>
+
+{% if upcoming %}
+<div class="card"><h2 style="margin-bottom:6px">دو هفته‌ی آینده</h2>
+<ul class="list">{% for r in upcoming %}<li>
+<div class="avatar o" style="font-size:.72rem;line-height:1.15;text-align:center;flex-direction:column"><b style="font-size:.95rem">{{ r.date|jday }}</b>{{ r.date|jmonth }}</div>
+<div class="grow"><div class="t">{{ r.title }}</div><small>{{ r.date|jdate_long }}{% if r.time %} · {{ r.time|fa }}{% endif %}</small></div></li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

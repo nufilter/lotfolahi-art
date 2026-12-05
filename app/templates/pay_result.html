@@ -6,6 +6,6 @@
   <h1>{{ 'پرداخت موفق' if ok else 'پرداخت انجام نشد' }}</h1>
   <p class="muted" style="margin:10px 0 18px">{{ message }}</p>
   {% if not ok %}<p class="muted" style="font-size:.82rem">اگر مبلغی از حساب شما کسر شده، طی ۷۲ ساعت توسط بانک برگشت داده می‌شود.</p>{% endif %}
-  <a class="btn" href="{{ '/student/payments' if user else '/login' }}">بازگشت</a>
+  <a class="btn" href="{{ '/student/finance' if user else '/login' }}">بازگشت</a>
 </div>
 {% endblock %}

@@ -162,3 +162,64 @@ def student_search(db: Session, term: str):
         q = q.where(or_(Student.first_name.like(like), Student.last_name.like(like), Student.phone.like(like),
                         (Student.first_name + " " + Student.last_name).like(like), Student.national_code.like(like)))
     return q
+
+
+# ================= تراز مالی =================
+def student_ledger(db: Session, student_id: int):
+    """دفتر حساب هنرجو: بدهکار (شهریه) و بستانکار (پرداخت) با مانده‌ی جاری.
+    ثبت‌نام‌های «انصراف» شهریه‌ای ایجاد نمی‌کنند ولی پرداخت‌هایشان حساب می‌شود (ممکن است بستانکار شود)."""
+    ens = db.scalars(select(Enrollment).options(selectinload(Enrollment.klass), selectinload(Enrollment.payments))
+                     .where(Enrollment.student_id == student_id)).all()
+    rows = []
+    for e in ens:
+        if e.status != "withdrawn":
+            desc = f"شهریه «{e.klass.title}»"
+            if e.discount:
+                from ..utils import money as _m
+                desc += f" (با {_m(e.discount)} تومان تخفیف)"
+            rows.append({"date": e.enrolled_at, "desc": desc, "debit": e.payable, "credit": 0, "kind": "charge",
+                         "enrollment": e})
+        for p in e.payments:
+            from ..utils import label as _l
+            rows.append({"date": p.paid_at, "desc": f"پرداخت ({_l('method', p.method)}) — {e.klass.title}",
+                         "debit": 0, "credit": p.amount, "kind": "payment", "payment": p, "enrollment": e})
+    rows.sort(key=lambda r: (r["date"], 0 if r["kind"] == "charge" else 1))
+    bal = 0
+    for r in rows:
+        bal += r["debit"] - r["credit"]
+        r["balance"] = bal
+    charged = sum(r["debit"] for r in rows)
+    paid = sum(r["credit"] for r in rows)
+    return {"rows": rows, "charged": charged, "paid": paid, "balance": charged - paid,
+            "status": finance_status(charged - paid), "enrollments": ens}
+
+
+def finance_status(balance):
+    if balance > 0:
+        return "debtor"
+    if balance < 0:
+        return "creditor"
+    return "settled"
+
+
+FIN_LABEL = {"debtor": "بدهکار", "settled": "تسویه", "creditor": "بستانکار"}
+
+
+def all_student_balances(db: Session):
+    """برای هر هنرجو: جمع شهریه، پرداختی، مانده — با چند کوئری تجمیعی (سریع)."""
+    from sqlalchemy import case
+    payable = func.coalesce(func.sum(case((Enrollment.status != "withdrawn", Enrollment.fee - Enrollment.discount),
+                                          else_=0)), 0)
+    charges = dict(db.execute(select(Enrollment.student_id, payable).group_by(Enrollment.student_id)).all())
+    paid = dict(db.execute(select(Enrollment.student_id, func.coalesce(func.sum(Payment.amount), 0))
+                           .join(Payment, Payment.enrollment_id == Enrollment.id)
+                           .group_by(Enrollment.student_id)).all())
+    out = []
+    for s in db.scalars(select(Student).order_by(Student.last_name, Student.first_name)).all():
+        c, p = int(charges.get(s.id, 0)), int(paid.get(s.id, 0))
+        if c == 0 and p == 0:
+            st = "none"
+        else:
+            st = finance_status(c - p)
+        out.append({"s": s, "charged": c, "paid": p, "balance": c - p, "status": st})
+    return out

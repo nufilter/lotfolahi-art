@@ -3,12 +3,12 @@
 {% block content %}
 <div class="page-head">
   <div><h1>{{ k.title }} {{ m.demo(k) }}</h1><div class="sub">{{ k.course.title }} · {{ m.schedule(k) }}</div></div>
-  <div class="actions"><a class="btn sec sm" href="/office/classes/{{ k.id }}/edit">ویرایش</a><a class="btn sm" href="/office/classes/{{ k.id }}/attendance">{{ m.icon('check') }} حضور و غیاب</a></div>
+  <div class="actions"><a class="btn sec sm" href="/office/classes/{{ k.id }}/edit">ویرایش</a><a class="btn sec sm" href="/attendance/class/{{ k.id }}">{{ m.icon('list') }} کارنامه حضور</a><a class="btn sm" href="/office/classes/{{ k.id }}/attendance">{{ m.icon('check') }} حضور و غیاب</a></div>
 </div>
 <div class="stats">
   <div class="stat"><div class="v">{{ active_count|fa }} / {{ k.capacity|fa }}</div><div class="l">ظرفیت</div></div>
   <div class="stat y"><div class="v">{{ k.sessions|selectattr('status','equalto','held')|list|length|fa }} / {{ k.sessions_count|fa }}</div><div class="l">جلسات برگزارشده</div></div>
-  <div class="stat o"><div class="v">{{ k.fee|money }}</div><div class="l">شهریه (تومان)</div></div>
+{% if user.role == 'admin' %}<div class="stat o"><div class="v">{{ k.fee|money }}</div><div class="l">شهریه (تومان)</div></div>{% else %}<div class="stat o"><div class="v">{{ (k.capacity - active_count)|fa }}</div><div class="l">جای خالی</div></div>{% endif %}
   <div class="stat p"><div class="v" style="font-size:1rem">{{ k.teacher.full_name if k.teacher else '—' }}</div><div class="l">استاد</div></div>
 </div>
 <div class="card">
@@ -17,12 +17,12 @@
 <div class="card">
   <div class="card-head"><h2>هنرجویان</h2></div>
   <div class="table-wrap"><table>
-    <tr><th>نام</th><th>حضور</th><th>مانده</th><th></th></tr>
+    <tr><th>نام</th><th>حضور</th>{% if user.role == 'admin' %}<th>مانده</th><th></th>{% endif %}</tr>
     {% for e in roster %}
     <tr {% if e.status != 'active' %}style="opacity:.55"{% endif %}><td><a href="/office/students/{{ e.student_id }}">{{ e.student.full_name }}</a> {{ m.demo(e.student) }} {% if e.status != 'active' %}{{ m.enroll_status(e.status) }}{% endif %}</td>
       <td>{{ m.att_badges(att.get(e.student_id, {})) }}</td>
-      <td>{{ m.money(e.balance, true) }}</td>
-      <td>{% if e.balance > 0 %}<a class="btn warm sm" href="/office/enrollments/{{ e.id }}/pay">پرداخت</a>{% endif %}</td></tr>
+      {% if user.role == 'admin' %}<td>{{ m.money(e.balance, true) }}</td>
+      <td>{% if e.balance > 0 %}<a class="btn warm sm" href="/office/enrollments/{{ e.id }}/pay">پرداخت</a>{% endif %}</td>{% endif %}</tr>
     {% else %}<tr><td colspan="4">{{ m.empty('هنوز هنرجویی ثبت‌نام نکرده است.') }}</td></tr>{% endfor %}
   </table></div>
   {% if k.status in ('open','running') %}
@@ -31,8 +31,8 @@
   <form method="post" action="/office/classes/{{ k.id }}/enroll" style="margin-top:10px">
     <input type="hidden" name="csrf_token" value="{{ csrf }}">
     <div class="field"><label>هنرجو</label><select name="student_id" required>{% for s in candidates %}<option value="{{ s.id }}">{{ s.full_name }} — {{ s.phone|fa }}</option>{% endfor %}</select></div>
-    <div class="row c2"><div class="field"><label>شهریه (خالی = {{ k.fee|money }})</label><input name="fee" data-money inputmode="numeric" dir="ltr"></div>
-    <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr"></div></div>
+    {% if user.role == 'admin' %}<div class="row c2"><div class="field"><label>شهریه (خالی = {{ k.fee|money }})</label><input name="fee" data-money inputmode="numeric" dir="ltr"></div>
+    <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr"></div></div>{% endif %}
     <button class="btn">ثبت‌نام</button>
   </form>
   {% else %}<p class="muted">هنرجوی فعال دیگری وجود ندارد. <a href="/office/students/new">ثبت هنرجوی جدید</a></p>{% endif %}

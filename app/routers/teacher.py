@@ -12,6 +12,7 @@ from ..utils import parse_jdate
 from ..web import render, redirect
 from . import shared
 from .common import visible_announcements
+from .calendar import today_reminders
 
 router = APIRouter(prefix="/teacher")
 teacher_only = require_roles("teacher")
@@ -29,7 +30,8 @@ def _my_classes(db, user, current_only=True):
 def dashboard(request: Request, db: Session = Depends(get_db), user=Depends(teacher_only)):
     return render(request, "teacher/dashboard.html", {
         "today": shared.todays_classes(db, user.id), "classes": _my_classes(db, user),
-        "news": db.scalars(visible_announcements(db, user).limit(3)).all()})
+        "news": db.scalars(visible_announcements(db, user).limit(3)).all(),
+        "today_rem": today_reminders(db, user)})
 
 
 @router.get("/classes")

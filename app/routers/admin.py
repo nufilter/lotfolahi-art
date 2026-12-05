@@ -29,6 +29,8 @@ def dashboard(request: Request, db: Session = Depends(get_db), user=Depends(admi
     ctx["teachers_count"] = db.scalar(select(func.count()).select_from(User)
                                       .where(User.role == "teacher", User.is_active.is_(True)))
     ctx["chart"] = monthly_income(db, 6)
+    from .calendar import today_reminders
+    ctx["today_rem"] = today_reminders(db, user)
     return render(request, "admin/dashboard.html", ctx)
 
 

@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="{{ theme }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2E4A23">
+<meta name="theme-color" content="{{ THEMES[theme][1] }}">
 <meta name="robots" content="noindex">
 <title>ورود | {{ brand.short }}</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/static/img/icon-180.png">
-<link rel="stylesheet" href="/static/css/app.css?v=2">
+<link rel="stylesheet" href="/static/css/app.css?v=3">
 </head>
 <body class="auth">
 <div class="auth-box">
@@ -21,7 +21,7 @@
   <div class="auth-card">
     {% for f in flashes %}<div class="alert {{ f.k }}">{{ f.m }}</div>{% endfor %}
     {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
-    <form method="post" action="/login" autocomplete="on">
+    <form method="post" action="/login" autocomplete="on" data-no-ajax>
       <input type="hidden" name="csrf_token" value="{{ csrf }}">
       <input type="hidden" name="next" value="{{ next }}">
       <div class="field">
@@ -43,6 +43,6 @@
   {% if has_apk and not in_app %}<a class="btn sec block" style="margin-top:14px;background:transparent;color:var(--cream);border-color:rgba(251,245,227,.4)" href="/app">📱 دریافت اپ اندروید</a>{% endif %}
   <div class="auth-foot">«{{ brand.slogan }}»<br>{{ brand.address }} · <a href="https://instagram.com/{{ brand.instagram }}" class="ltr" rel="noopener">@{{ brand.instagram }}</a></div>
 </div>
-<script src="/static/js/app.js?v=2" defer></script>
+<script src="/static/js/app.js?v=3" defer></script>
 </body>
 </html>

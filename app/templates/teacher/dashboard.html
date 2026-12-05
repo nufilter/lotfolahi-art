@@ -11,6 +11,8 @@
   {% else %}<li>{{ m.empty('امروز کلاسی ندارید.') }}</li>{% endfor %}
   </ul>
 </div>
+{% if today_rem %}<div class="card"><div class="card-head"><h2>یادآوری‌های امروز</h2><a href="/calendar">تقویم</a></div>
+<ul class="list">{% for r in today_rem %}<li><div class="avatar o">{{ m.icon('bell') }}</div><div class="grow"><div class="t">{{ r.title }}</div>{% if r.time %}<small>{{ r.time|fa }}</small>{% endif %}</div></li>{% endfor %}</ul></div>{% endif %}
 <h2 style="margin:16px 0 10px">کلاس‌های جاری من</h2>
 {% for k in classes %}{% set n = k.enrollments|selectattr('status','equalto','active')|list|length %}
 <a class="card" href="/teacher/classes/{{ k.id }}" style="display:block;color:inherit;text-decoration:none">

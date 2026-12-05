@@ -113,3 +113,19 @@ async def password_submit(request: Request, db: Session = Depends(get_db), user=
     login_user(request, user)
     flash(request, "رمز عبور با موفقیت تغییر کرد.")
     return redirect(HOME_BY_ROLE[user.role])
+
+
+@router.post("/account/theme")
+async def set_theme(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
+    from ..web import THEMES
+    from ..utils import ValidationError
+    form = await read_form(request)
+    t = form.get("theme", "")
+    if t not in THEMES:
+        raise ValidationError("تم انتخاب‌شده معتبر نیست.")
+    user.theme = t
+    db.commit()
+    flash(request, f"تم «{THEMES[t][0]}» فعال شد.")
+    resp = redirect("/account#themes")
+    resp.set_cookie("art_theme", t, max_age=3600 * 24 * 365, samesite="lax")
+    return resp

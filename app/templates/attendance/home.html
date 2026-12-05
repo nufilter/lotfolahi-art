@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}حضور و غیاب{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>حضور و غیاب</h1><div class="sub">{{ today_jalali()|fa }}</div></div></div>
+<div class="card">
+  <div class="card-head"><h2>کلاس‌های امروز</h2></div>
+  <ul class="list">
+  {% for k in today %}
+    <li><div class="avatar">{{ m.icon('clock') }}</div><div class="grow"><div class="t">{{ k.title }}</div><div class="s"><span class="ltr">{{ k.start_time|fa }}</span>{% if k.room %} · {{ k.room }}{% endif %}</div></div>
+      <a class="btn sm" href="{{ take_url(user, k) }}">{{ m.icon('check') }} ثبت حضور</a></li>
+  {% else %}<li>{{ m.empty('امروز کلاسی برنامه‌ریزی نشده است.') }}</li>{% endfor %}
+  </ul>
+</div>
+<h2 style="margin:16px 0 10px">کلاس‌های جاری</h2>
+{% for r in rows %}
+<div class="card">
+  <div class="card-head" style="margin-bottom:6px"><h3>{{ r.k.title }} {{ m.demo(r.k) }}</h3>
+    {% if r.rate is not none %}<span class="pill {{ '' if r.rate >= 85 else ('y' if r.rate >= 70 else 'r') }}">حضور {{ r.rate|fa }}٪</span>{% endif %}</div>
+  <small class="muted">{{ m.schedule(r.k) }} · {{ r.students|fa }} هنرجو · {{ r.held|fa }} جلسه ثبت‌شده{% if r.absent %} · {{ r.absent|fa }} غیبت{% endif %}</small>
+  {% if r.rate is not none %}<div class="progress" style="margin:8px 0"><i style="width:{{ r.rate }}%"></i></div>{% endif %}
+  <div class="actions" style="margin-top:8px"><a class="btn sm" href="{{ r.url }}">{{ m.icon('check') }} ثبت حضور</a><a class="btn sec sm" href="/attendance/class/{{ r.k.id }}">{{ m.icon('list') }} کارنامه حضور</a></div>
+</div>
+{% else %}<div class="card">{{ m.empty('کلاس جاری وجود ندارد.') }}</div>{% endfor %}
+{% endblock %}

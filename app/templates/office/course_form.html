@@ -11,7 +11,7 @@
     <div class="field"><label>سطح</label><input name="level" maxlength="40" value="{{ v('level', c.level if c else '') }}" placeholder="مقدماتی / پیشرفته"></div>
   </div>
   <div class="row c2">
-    <div class="field"><label>شهریه پیش‌فرض (تومان)</label><input name="default_fee" data-money inputmode="numeric" dir="ltr" value="{{ v('default_fee', c.default_fee if c else '') }}"><div class="hint" data-money-hint></div></div>
+    {% if user.role == 'admin' %}<div class="field"><label>شهریه پیش‌فرض (تومان)</label><input name="default_fee" data-money inputmode="numeric" dir="ltr" value="{{ v('default_fee', c.default_fee if c else '') }}"><div class="hint" data-money-hint></div></div>{% endif %}
     <div class="field"><label>تعداد جلسات</label><input name="default_sessions" inputmode="numeric" dir="ltr" value="{{ v('default_sessions', c.default_sessions if c else 8) }}"></div>
   </div>
   <div class="field"><label>توضیحات</label><textarea name="description">{{ v('description', c.description if c else '') }}</textarea></div>

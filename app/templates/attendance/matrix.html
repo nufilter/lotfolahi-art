@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}کارنامه حضور{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>کارنامه حضور</h1><div class="sub">{{ k.title }}</div></div>
+  <a class="btn sm" href="{{ take }}">{{ m.icon('check') }} ثبت حضور امروز</a></div>
+<div class="cal-legend" style="margin-bottom:10px"><span><b class="am present">✓</b> حاضر</span><span><b class="am late">⏱</b> تأخیر</span><span><b class="am absent">✗</b> غایب</span><span><b class="am excused">م</b> موجه</span></div>
+<div class="card">
+{% if sessions and roster %}
+<div class="table-wrap"><table class="att-matrix">
+  <tr><th style="position:sticky;right:0;background:var(--paper)">هنرجو</th>{% for se in sessions %}<th title="{{ se.topic }}">{{ se.date|jday }}<br><small>{{ se.date|jmonth }}</small></th>{% endfor %}<th>درصد</th></tr>
+  {% for e in roster %}
+  <tr><td style="position:sticky;right:0;background:var(--paper);white-space:nowrap">{{ e.student.full_name }}</td>
+    {% for se in sessions %}{% set st = marks.get((e.student_id, se.id)) %}
+    <td>{% if se.status == 'canceled' %}<b class="am off">—</b>{% elif st %}<b class="am {{ st }}">{{ {'present':'✓','late':'⏱','absent':'✗','excused':'م'}[st] }}</b>{% else %}<b class="am off">·</b>{% endif %}</td>{% endfor %}
+    <td>{% if rates[e.student_id] is not none %}<span class="pill {{ '' if rates[e.student_id] >= 85 else ('y' if rates[e.student_id] >= 70 else 'r') }}">{{ rates[e.student_id]|fa }}٪</span>{% endif %}</td></tr>
+  {% endfor %}
+</table></div>
+<p class="muted" style="font-size:.78rem;margin-top:8px">{{ sessions|length|fa }} جلسه‌ی آخر نمایش داده شده است.</p>
+{% else %}{{ m.empty('هنوز جلسه‌ای ثبت نشده یا هنرجویی در کلاس نیست.') }}{% endif %}
+</div>
+{% endblock %}

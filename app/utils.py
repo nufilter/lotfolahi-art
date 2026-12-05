@@ -192,3 +192,11 @@ STATUS_LABELS = {
 
 def label(kind, key):
     return STATUS_LABELS.get(kind, {}).get(key, key)
+
+
+def jday(d):
+    return fa(jdatetime.date.fromgregorian(date=d).day) if d else ""
+
+
+def jmonth(d):
+    return MONTHS[jdatetime.date.fromgregorian(date=d).month - 1] if d else ""

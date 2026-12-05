@@ -6,7 +6,7 @@
 <form method="post" class="card" data-confirm="پیامک ارسال شود؟">
   <input type="hidden" name="csrf_token" value="{{ csrf }}">
   <div class="field"><label>گیرنده</label><select name="target" id="tg">
-    <option value="phone">یک شماره</option><option value="class">همه هنرجویان یک کلاس</option><option value="debtors">همه بدهکاران</option></select></div>
+    <option value="phone">یک شماره</option><option value="class">همه هنرجویان یک کلاس</option>{% if user.role == 'admin' %}<option value="debtors">همه بدهکاران</option>{% endif %}</select></div>
   <div class="row c2">
     <div class="field"><label>شماره (برای «یک شماره»)</label><input name="phone" dir="ltr" inputmode="tel" placeholder="09xxxxxxxxx"></div>
     <div class="field"><label>کلاس (برای «یک کلاس»)</label><select name="class_id"><option value="">—</option>{% for k in classes %}<option value="{{ k.id }}">{{ k.title }}</option>{% endfor %}</select></div>

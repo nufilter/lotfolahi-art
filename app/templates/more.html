@@ -3,20 +3,24 @@
 {% block content %}
 <div class="page-head"><h1>امکانات بیشتر</h1></div>
 <div class="tiles">
-  <a class="tile" href="/office/courses"><span class="ic">{{ m.icon('book') }}</span>درس‌ها<small class="muted">تعریف درس و شهریه پایه</small></a>
-  <a class="tile" href="/office/debts"><span class="ic" style="background:#FBE2D7;color:#A8421C">{{ m.icon('wallet') }}</span>بدهکاران<small class="muted">مانده شهریه‌ها</small></a>
+  <a class="tile" href="/attendance"><span class="ic">{{ m.icon('check') }}</span>حضور و غیاب<small class="muted">کارنامه کلاس‌ها</small></a>
+  <a class="tile" href="/calendar"><span class="ic">{{ m.icon('cal') }}</span>تقویم<small class="muted">برنامه و یادآوری</small></a>
+  <a class="tile" href="/office/courses"><span class="ic">{{ m.icon('book') }}</span>درس‌ها<small class="muted">تعریف درس‌ها</small></a>
   <a class="tile" href="/announcements"><span class="ic">{{ m.icon('bell') }}</span>اطلاعیه‌ها<small class="muted">انتشار برای گروه‌ها</small></a>
   <a class="tile" href="/office/sms"><span class="ic">{{ m.icon('sms') }}</span>پیامک<small class="muted">ارسال و گزارش</small></a>
   {% if user.role == 'admin' %}
+  <a class="tile" href="/office/finance"><span class="ic" style="background:#FBE2D7;color:#A8421C">{{ m.icon('wallet') }}</span>وضعیت مالی<small class="muted">تراز هنرجویان</small></a>
+  <a class="tile" href="/office/payments"><span class="ic">{{ m.icon('list') }}</span>پرداخت‌ها<small class="muted">همه دریافتی‌ها</small></a>
   <a class="tile" href="/admin/users"><span class="ic">{{ m.icon('users') }}</span>کارکنان<small class="muted">منشی، استاد، مدیر</small></a>
   <a class="tile" href="/admin/reports"><span class="ic">{{ m.icon('chart') }}</span>گزارش‌ها<small class="muted">درآمد و وضعیت</small></a>
   <a class="tile" href="/admin/backups"><span class="ic">{{ m.icon('db') }}</span>پشتیبان‌گیری<small class="muted">ساخت و دانلود</small></a>
   <a class="tile" href="/admin/settings"><span class="ic">{{ m.icon('gear') }}</span>اطلاعات آموزشگاه<small class="muted">نام، تماس، آدرس</small></a>
   <a class="tile" href="/admin/integrations"><span class="ic">{{ m.icon('plug') }}</span>پیامک و درگاه<small class="muted">وضعیت اتصال</small></a>
+  <a class="tile" href="/admin/app"><span class="ic">📱</span>اپ اندروید<small class="muted">دانلود و لینک</small></a>
   <a class="tile" href="/admin/audit"><span class="ic">{{ m.icon('shield') }}</span>گزارش فعالیت<small class="muted">چه کسی چه کرد</small></a>
-  <a class="tile" href="/admin/app"><span class="ic">📱</span>اپ اندروید<small class="muted">دانلود و لینک اشتراک</small></a>
   <a class="tile" href="/admin/demo"><span class="ic" style="background:#FAEBC6;color:#7A5410">{{ m.icon('flask') }}</span>داده آزمایشی<small class="muted">ساخت و پاک‌سازی</small></a>
   {% endif %}
+  <a class="tile" href="/account#themes"><span class="ic">🎨</span>تم و ظاهر<small class="muted">انتخاب تم هنری</small></a>
   <a class="tile" href="/account"><span class="ic">{{ m.icon('user') }}</span>حساب من<small class="muted">رمز عبور و خروج</small></a>
 </div>
 {% endblock %}

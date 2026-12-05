@@ -2,14 +2,20 @@
 <div class="stats">
   <div class="stat"><div class="v">{{ students_count|fa }}</div><div class="l">هنرجوی فعال</div></div>
   <div class="stat y"><div class="v">{{ classes_count|fa }}</div><div class="l">کلاس جاری</div></div>
+  {% if finance %}
   <div class="stat o"><div class="v">{{ today_income|money }}</div><div class="l">دریافتی امروز (تومان)</div></div>
   <div class="stat p"><div class="v">{{ month_income|money }}</div><div class="l">دریافتی این ماه (تومان)</div></div>
+  {% else %}
+  <div class="stat o"><div class="v">{{ today_classes|length|fa }}</div><div class="l">کلاس امروز</div></div>
+  <div class="stat p"><div class="v">{{ today_rem|length|fa }}</div><div class="l">یادآوری امروز</div></div>
+  {% endif %}
 </div>
 {% if demo_count %}<div class="alert warning">{{ demo_count|fa }} هنرجوی آزمایشی در سامانه است. آمار بالا شامل داده‌های آزمایشی هم می‌شود.{% if user.role == 'admin' %} <a href="/admin/demo">مدیریت داده آزمایشی</a>{% endif %}</div>{% endif %}
 <div class="actions" style="margin-bottom:14px">
   <a class="btn warm" href="/office/students/new">{{ m.icon('plus') }} هنرجوی جدید</a>
   <a class="btn sec" href="/office/classes/new">{{ m.icon('palette') }} کلاس جدید</a>
-  <a class="btn sec" href="/office/debts">{{ m.icon('wallet') }} بدهکاران</a>
+  {% if finance %}<a class="btn sec" href="/office/finance">{{ m.icon('wallet') }} وضعیت مالی</a>{% endif %}
+  <a class="btn sec" href="/attendance">{{ m.icon('check') }} حضور و غیاب</a>
 </div>
 <div class="grid two">
 <div class="card">
@@ -22,6 +28,7 @@
   {% else %}<li>{{ m.empty('امروز کلاسی برنامه‌ریزی نشده است.') }}</li>{% endfor %}
   </ul>
 </div>
+{% if finance %}
 <div class="card">
   <div class="card-head"><h2>بیشترین بدهی‌ها</h2><a href="/office/debts">همه ({{ debts|length|fa }})</a></div>
   <ul class="list">
@@ -31,7 +38,15 @@
   {% else %}<li>{{ m.empty('بدهی معوقی وجود ندارد.') }}</li>{% endfor %}
   </ul>
 </div>
+{% else %}
+<div class="card">
+  <div class="card-head"><h2>یادآوری‌های امروز</h2><a href="/calendar">تقویم</a></div>
+  <ul class="list">{% for r in today_rem %}<li><div class="avatar o">{{ m.icon('bell') }}</div><div class="grow"><div class="t">{{ r.title }}</div><small>{{ r.time|fa }}</small></div></li>
+  {% else %}<li>{{ m.empty('برای امروز یادآوری ندارید.') }}</li>{% endfor %}</ul>
 </div>
+{% endif %}
+</div>
+{% if finance %}
 <div class="card">
   <div class="card-head"><h2>آخرین پرداخت‌ها</h2><a href="/office/payments">همه</a></div>
   <ul class="list">
@@ -41,3 +56,4 @@
   {% else %}<li>{{ m.empty('هنوز پرداختی ثبت نشده است.') }}</li>{% endfor %}
   </ul>
 </div>
+{% endif %}

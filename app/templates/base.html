@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="{{ theme }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2E4A23">
+<meta name="theme-color" content="{{ THEMES[theme][1] }}">
 <meta name="robots" content="noindex">
 <title>{% block title %}{{ page_title|default('') }}{% endblock %} | {{ brand.short }}</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -12,9 +12,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="آموزشگاه لطف‌اللهی">
 <link rel="preload" href="/static/fonts/Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/css/app.css?v=2">
+<link rel="stylesheet" href="/static/css/app.css?v=3">
 </head>
 <body class="{% block body_class %}{% if user %}has-nav{% endif %}{% endblock %}">
+<div id="nprog"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></symbol>
   <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></symbol>
@@ -50,16 +51,19 @@
   {% for href, text, icon in nav %}
   <a class="nv {% if path == href or (href|length > 8 and path.startswith(href)) %}on{% endif %}" href="{{ href }}"><svg class="i"><use href="#{{ icon }}"/></svg>{{ text }}</a>
   {% endfor %}
-  {% if user.role in ('admin','secretary') %}<a class="nv {% if path.startswith('/announcements') %}on{% endif %}" href="/announcements"><svg class="i"><use href="#bell"/></svg>اطلاعیه‌ها</a>{% endif %}
+  {% if user.role == 'admin' %}<a class="nv {% if path.startswith('/attendance') %}on{% endif %}" href="/attendance"><svg class="i"><use href="#check"/></svg>حضور و غیاب</a>{% endif %}
+  <a class="nv {% if path.startswith('/announcements') %}on{% endif %}" href="/announcements"><svg class="i"><use href="#bell"/></svg>اطلاعیه‌ها</a>
+  {% if more_url %}<a class="nv {% if path == more_url %}on{% endif %}" href="{{ more_url }}"><svg class="i"><use href="#grid"/></svg>امکانات بیشتر</a>{% endif %}
   {% if user.role in ('admin','secretary') %}<a class="nv {% if path == '/account' %}on{% endif %}" href="/account"><svg class="i"><use href="#user"/></svg>حساب من</a>{% endif %}
-  <form method="post" action="/logout" style="margin-top:6px"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="nv iconbtn" style="width:100%;gap:10px;padding:10px 12px;color:rgba(251,245,227,.82);font:inherit;font-weight:600"><svg class="i"><use href="#logout"/></svg>خروج</button></form>
+  <form method="post" action="/logout" data-no-ajax style="margin-top:6px"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="nv iconbtn" style="width:100%;gap:10px;padding:10px 12px;color:rgba(251,245,227,.82);font:inherit;font-weight:600"><svg class="i"><use href="#logout"/></svg>خروج</button></form>
   <div class="foot">«{{ brand.slogan }}»</div>
 </aside>
 <header class="topbar app">
   <img src="/static/img/icon-192.png" alt="">
   <div class="t"><b>{{ brand.short }}</b><span>{{ user.full_name }} · {{ user.role_label }}</span></div>
   <a class="iconbtn" href="/announcements" aria-label="اطلاعیه‌ها"><svg class="i"><use href="#bell"/></svg></a>
-  <form method="post" action="/logout" class="inline" data-confirm="از حساب خارج می‌شوید؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="iconbtn" aria-label="خروج"><svg class="i"><use href="#logout"/></svg></button></form>
+  {% if more_url %}<a class="iconbtn" href="{{ more_url }}" aria-label="امکانات بیشتر"><svg class="i"><use href="#grid"/></svg></a>{% endif %}
+  <form method="post" action="/logout" class="inline" data-no-ajax data-confirm="از حساب خارج می‌شوید؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="iconbtn" aria-label="خروج"><svg class="i"><use href="#logout"/></svg></button></form>
 </header>
 {% endif %}
 {% endblock %}
@@ -75,6 +79,6 @@
   {% endfor %}
 </nav>
 {% endif %}
-<script src="/static/js/app.js?v=2" defer></script>
+<script src="/static/js/app.js?v=3" defer></script>
 </body>
 </html>

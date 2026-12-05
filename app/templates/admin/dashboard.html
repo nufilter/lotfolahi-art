@@ -4,6 +4,9 @@
 <div class="page-head"><div><h1>سلام، {{ user.full_name }}</h1><div class="sub">{{ today_jalali()|fa }} · پنل مدیریت</div></div>
   <a class="btn sec sm" href="/admin/reports">{{ m.icon('chart') }} گزارش‌ها</a></div>
 {% include "office/_dash_body.html" %}
+{% if today_rem %}<div class="card"><div class="card-head"><h2>یادآوری‌های امروز</h2><a href="/calendar">تقویم</a></div>
+<ul class="list">{% for r in today_rem %}<li><div class="avatar o">{{ m.icon('bell') }}</div><div class="grow"><div class="t">{{ r.title }}</div>{% if r.time %}<small>{{ r.time|fa }}</small>{% endif %}</div></li>{% endfor %}</ul></div>{% endif %}
+
 <div class="card">
   <div class="card-head"><h2>دریافتی شش ماه اخیر</h2><small>تومان</small></div>
   <div class="bars">{% for r in chart %}<div class="b" title="{{ r.total|money }}"><span>{{ (r.total // 1000000)|fa if r.total >= 1000000 else '' }}{% if r.total >= 1000000 %}م{% endif %}</span><i style="height:{{ r.pct }}%"></i><span>{{ r.label }}</span></div>{% endfor %}</div>

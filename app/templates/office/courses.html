@@ -6,7 +6,7 @@
 {% for c in items %}
 <li><a class="rowlink" href="/office/courses/{{ c.id }}/edit"><div class="avatar">{{ m.icon('book') }}</div>
   <div class="grow"><div class="t">{{ c.title }} {{ m.demo(c) }} {% if not c.is_active %}<span class="pill g">غیرفعال</span>{% endif %}</div>
-  <div class="s">{{ c.category or '—' }}{% if c.level %} · {{ c.level }}{% endif %} · {{ c.default_sessions|fa }} جلسه</div></div></a>{{ m.money(c.default_fee) }}</li>
+  <div class="s">{{ c.category or '—' }}{% if c.level %} · {{ c.level }}{% endif %} · {{ c.default_sessions|fa }} جلسه</div></div></a>{% if user.role == 'admin' %}{{ m.money(c.default_fee) }}{% endif %}</li>
 {% else %}<li>{{ m.empty('هنوز درسی تعریف نشده. ابتدا درس‌ها (مثل نقاشی رنگ روغن، طراحی، آبرنگ) را تعریف کنید.') }}</li>{% endfor %}
 </ul></div>
 {% endblock %}

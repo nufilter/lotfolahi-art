@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% import "_m.html" as m %}
 {% block title %}مالی{% endblock %}
 {% block content %}
-<div class="page-head"><h1>پرداخت‌ها</h1><a class="btn sec sm" href="/office/debts">{{ m.icon('wallet') }} بدهکاران</a></div>
+<div class="page-head"><h1>پرداخت‌ها</h1><a class="btn sec sm" href="/office/finance">{{ m.icon('wallet') }} وضعیت مالی هنرجویان</a></div>
 <form method="get" class="card flat">
   <div class="row c3">
     <div class="field"><label>از تاریخ</label><input name="from" value="{{ f_from }}" dir="ltr" placeholder="1403/09/01" inputmode="numeric"></div>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}وضعیت مالی من{% endblock %}
+{% block content %}
+<div class="page-head"><h1>وضعیت مالی من</h1></div>
+{% with admin=false %}{% include "_ledger.html" %}{% endwith %}
+{% for e in ens if e.balance > 0 %}
+<div class="card">
+  <div class="card-head"><h3>{{ e.klass.title }}</h3>{{ m.money(e.balance, true) }}</div>
+  {% if online %}
+  <form method="post" action="/student/pay/{{ e.id }}" data-no-ajax data-confirm="به درگاه پرداخت منتقل می‌شوید. ادامه می‌دهید؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="field"><label>مبلغ پرداخت (تومان)</label><input name="amount" data-money inputmode="numeric" dir="ltr" value="{{ e.balance }}"><div class="hint" data-money-hint></div></div>
+    <button class="btn warm block">{{ m.icon('wallet') }} پرداخت آنلاین</button>
+  </form>
+  {% else %}<p class="muted" style="font-size:.84rem">برای پرداخت شهریه به دفتر آموزشگاه مراجعه کنید یا با <a href="tel:{{ brand.phone }}">{{ brand.phone|fa }}</a> تماس بگیرید.</p>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

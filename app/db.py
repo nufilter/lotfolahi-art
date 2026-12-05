@@ -31,14 +31,28 @@ def get_db():
         db.close()
 
 
+def _migrate():
+    """افزودن ستون‌های جدید به جدول‌های موجود (create_all ستون اضافه نمی‌کند)."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    if "users" in insp.get_table_names():
+        cols = {c["name"] for c in insp.get_columns("users")}
+        if "theme" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN theme VARCHAR(20) DEFAULT ''"))
+
+
 def init_db():
     from . import models  # noqa: F401
+    _migrate()
     Base.metadata.create_all(bind=engine)
     from .models import Setting
     db = SessionLocal()
     try:
         if not db.get(Setting, "schema_version"):
-            db.add(Setting(key="schema_version", value="1"))
-            db.commit()
+            db.add(Setting(key="schema_version", value="2"))
+        else:
+            db.get(Setting, "schema_version").value = "2"
+        db.commit()
     finally:
         db.close()

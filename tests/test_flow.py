@@ -56,6 +56,9 @@ def test_02_admin_creates_staff(browser):
     assert r.status_code == 422 and "قبلاً استفاده شده" in r.text
     r = b.post("/admin/users/new", {"role": "teacher", "username": "x y", "full_name": "نامعتبر"})
     assert r.status_code == 422 and "نام کاربری باید" in r.text
+    r = b.post("/office/courses/new", {"title": "طراحی سیاه‌قلم", "category": "طراحی", "default_fee": "2,000,000",
+                                       "default_sessions": "۸"})
+    assert "ثبت شد" in r.text
 
 
 def test_03_secretary_flow(browser):
@@ -69,10 +72,11 @@ def test_03_secretary_flow(browser):
     r = b.get("/admin/users")
     assert r.status_code == 403 and "دسترسی ندارید" in r.text
 
-    r = b.post("/office/courses/new", {"title": "طراحی سیاه‌قلم", "category": "طراحی", "default_fee": "2,000,000",
-                                       "default_sessions": "۸"})
-    assert "ثبت شد" in r.text
+    # منشی شهریه نمی‌بیند و نمی‌تواند تعیین کند
+    r = b.post("/office/courses/new", {"title": "درس منشی", "default_fee": "999"})
     db = SessionLocal()
+    assert db.query(Course).filter_by(title="درس منشی").one().default_fee == 0
+    assert "تومان" not in b.get("/office/courses").text
     course = db.query(Course).filter_by(title="طراحی سیاه‌قلم").one()
     teacher = db.query(User).filter_by(username="ostad").one()
     t2 = db.query(User).filter_by(username="ostad2").one()
@@ -109,7 +113,9 @@ def test_03_secretary_flow(browser):
     s2 = db.query(Student).filter_by(first_name="علی").one()
     s3 = db.query(Student).filter_by(first_name="سوم").one()
     r = b.post(f"/office/classes/{k.id}/enroll", {"student_id": s1.id, "discount": "200000"})
-    assert "ثبت‌نام شد" in r.text
+    assert "ثبت‌نام شد" in r.text and "تومان" not in r.text
+    db.expire_all()
+    assert db.query(Enrollment).filter_by(student_id=s1.id).one().discount == 0  # تخفیف منشی اعمال نمی‌شود
     r = b.post("/office/enroll", {"class_id": k.id, "student_id": s2.id})
     assert "ثبت‌نام شد" in r.text
     r = b.post(f"/office/classes/{k.id}/enroll", {"student_id": s1.id})
@@ -118,6 +124,30 @@ def test_03_secretary_flow(browser):
     assert r.status_code == 422 and "ظرفیت" in r.text
 
     e1 = db.query(Enrollment).filter_by(student_id=s1.id).one()
+    # منشی به هیچ بخش مالی دسترسی ندارد
+    for url in ("/office/payments", "/office/debts", "/office/finance", f"/office/enrollments/{e1.id}/pay"):
+        assert b.get(url).status_code == 403, url
+    assert b.post(f"/office/enrollments/{e1.id}/pay", {"amount": "1000"}).status_code == 403
+    assert b.post(f"/office/enrollments/{e1.id}/remind").status_code == 403
+    r = b.get(f"/office/students/{s1.id}")
+    assert "تومان" not in r.text and "تراز" not in r.text
+    assert "دریافتی" not in b.get("/office").text
+    r = b.post("/office/sms", {"target": "class", "class_id": k.id, "text": "جلسه فردا لغو است"})
+    assert "پیکربندی نشده" in r.text
+    assert b.post("/office/sms", {"target": "debtors", "text": "x"}).status_code == 403
+    r = b.get(f"/office/students?q=احمدی")
+    assert "نگار احمدی" in r.text and "علی کریمی" not in r.text
+
+
+def test_03b_admin_finance(browser):
+    b = browser()
+    b.login("boss", "Boss12345")
+    db = SessionLocal()
+    s1 = db.query(Student).filter_by(first_name="نگار").one()
+    k = db.query(ClassGroup).filter_by(title="سیاه‌قلم عصر").one()
+    e1 = db.query(Enrollment).filter_by(student_id=s1.id).one()
+    r = b.post(f"/office/enrollments/{e1.id}/update", {"fee": "2000000", "discount": "200000", "status": "active"})
+    assert "به‌روزرسانی شد" in r.text
     r = b.post(f"/office/enrollments/{e1.id}/pay", {"amount": "5,000,000", "method": "cash"})
     assert r.status_code == 422 and "بیشتر" in r.text
     r = b.post(f"/office/enrollments/{e1.id}/pay", {"amount": "۱٬۰۰۰٬۰۰۰", "method": "pos", "reference": "1234"})
@@ -127,17 +157,17 @@ def test_03_secretary_flow(browser):
     r = b.get("/office/payments")
     assert "۱٬۰۰۰٬۰۰۰" in r.text
     # منشی نمی‌تواند پرداخت را حذف کند
-    p = db.query(Payment).first()
-    assert b.post(f"/office/payments/{p.id}/delete").status_code == 403
-
     r = b.post(f"/office/enrollments/{e1.id}/remind", {"back": "/office/debts"})
-    assert "پیکربندی نشده" in r.text
-    r = b.post("/office/sms", {"target": "class", "class_id": k.id, "text": "جلسه فردا لغو است"})
     assert "پیکربندی نشده" in r.text
     db.expire_all()
     assert db.query(SmsLog).filter_by(status="disabled").count() == 3
-    r = b.get(f"/office/students?q=احمدی")
-    assert "نگار احمدی" in r.text and "علی کریمی" not in r.text
+    # تراز مالی
+    r = b.get(f"/office/students/{s1.id}")
+    assert "تراز مالی" in r.text and "بدهکار" in r.text and "۸۰۰٬۰۰۰" in r.text
+    r = b.get("/office/finance?status=debtor")
+    assert "نگار احمدی" in r.text and "علی کریمی" in r.text
+    r = b.get("/office/finance?status=settled")
+    assert "نگار احمدی" not in r.text
 
 
 def test_04_teacher_flow(browser):
@@ -336,3 +366,54 @@ def test_12_android_app_pages(browser):
             assert "android-keys/release.keystore" in t.getnames()
     finally:
         settings.apk_path.unlink()
+
+
+
+def test_13_calendar_and_reminders(browser):
+    import jdatetime
+    today = jdatetime.date.today()
+    t = today.strftime("%Y/%m/%d")
+    a = browser(); a.login("boss", "Boss12345")
+    r = a.get("/calendar")
+    assert r.status_code == 200 and "تقویم" in r.text
+    r = a.post("/calendar/reminders", {"title": "نمایشگاه پایان ترم", "date": t, "scope": "students"})
+    assert "یادآوری ثبت شد" in r.text and "نمایشگاه پایان ترم" in r.text
+    a.post("/calendar/reminders", {"title": "جلسه کارکنان", "date": t, "scope": "staff", "time": "09:30"})
+    a.post("/calendar/reminders", {"title": "یادداشت خصوصی مدیر", "date": t})
+    tch = browser(); tch.login("ostad", "Ostad12345")
+    r = tch.get("/calendar")
+    assert "جلسه کارکنان" in r.text and "نمایشگاه پایان ترم" not in r.text and "خصوصی مدیر" not in r.text
+    assert "سیاه‌قلم عصر" in r.text  # کلاس هر روز برنامه دارد
+    r = tch.post("/calendar/reminders", {"title": "برای همه", "date": t, "scope": "all"})
+    assert r.status_code == 403
+    r = tch.post("/calendar/reminders", {"title": "آوردن زغال", "date": t, "scope": "class",
+                                         "class_id": SessionLocal().query(ClassGroup).filter_by(title="سیاه‌قلم عصر").one().id})
+    assert "یادآوری ثبت شد" in r.text
+    r = tch.get("/teacher")
+    assert "یادآوری‌های امروز" in r.text and "آوردن زغال" in r.text
+    r = tch.get(f"/calendar?y={today.year}&m=1&d=1")
+    assert "نوروز" in r.text
+    assert tch.get("/calendar?y=abc&m=99").status_code == 200
+
+
+def test_14_attendance_section(browser):
+    tch = browser(); tch.login("ostad", "Ostad12345")
+    r = tch.get("/attendance")
+    assert "سیاه‌قلم عصر" in r.text and "کارنامه حضور" in r.text and "کلاس دیگر" not in r.text
+    db = SessionLocal()
+    k = db.query(ClassGroup).filter_by(title="سیاه‌قلم عصر").one()
+    other = db.query(ClassGroup).filter_by(title="کلاس دیگر").one()
+    r = tch.get(f"/attendance/class/{k.id}")
+    assert r.status_code == 200 and "نگار احمدی" in r.text and "✗" in r.text
+    assert tch.get(f"/attendance/class/{other.id}").status_code == 403
+    sec = browser(); sec.login("monshi", "Monshi123")
+    assert "کلاس دیگر" in sec.get("/attendance").text
+
+
+def test_15_themes(browser):
+    b = browser(); b.login("boss", "Boss12345")
+    r = b.post("/account/theme", {"theme": "starry"})
+    assert 'data-theme="starry"' in r.text
+    assert b.post("/account/theme", {"theme": "nope"}).status_code == 422
+    r = b.get("/account")
+    assert "شب پرستاره" in r.text and "تذهیب" in r.text
