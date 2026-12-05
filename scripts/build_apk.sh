@@ -16,6 +16,7 @@ API=34
 BT=34.0.0
 
 log(){ printf "\033[1;32m▶ %s\033[0m\n" "$*"; }
+trap 'printf "\033[1;31m✗ ساخت در خط %s متوقف شد: %s\033[0m\n" "$LINENO" "$BASH_COMMAND"' ERR
 die(){ printf "\033[1;31m✗ %s\033[0m\n" "$*"; exit 1; }
 
 case "$APP_URL" in http://*|https://*) ;; *) die "APP_URL باید با http:// یا https:// شروع شود";; esac
@@ -25,6 +26,14 @@ if ! command -v javac >/dev/null || ! command -v keytool >/dev/null; then
   command -v apt-get >/dev/null || die "JDK پیدا نشد؛ openjdk-17-jdk را نصب کنید."
   log "نصب JDK…"
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip zip >/dev/null
+fi
+JV=$(java -version 2>&1 | awk -F'"' '/version/{split($2,v,"."); print (v[1]=="1"?v[2]:v[1])}')
+if [ "${JV:-0}" -lt 17 ]; then
+  command -v apt-get >/dev/null || die "Java 17 یا جدیدتر لازم است (نسخه فعلی: $JV)."
+  log "نصب Java 17 (نسخه فعلی $JV است)…"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless >/dev/null
+  J17=$(ls -d /usr/lib/jvm/java-17-openjdk-*/bin 2>/dev/null | head -1)
+  [ -n "$J17" ] && export PATH="$J17:$PATH" && export JAVA_HOME="${J17%/bin}"
 fi
 command -v zip >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq zip unzip >/dev/null
 
@@ -44,7 +53,7 @@ if [ ! -f "$SDK/platforms/android-$API/android.jar" ] || [ ! -x "$SDK/build-tool
   fi
   log "نصب platform android-$API و build-tools $BT…"
   yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
-  "$SDKM" --sdk_root="$SDK" "platforms;android-$API" "build-tools;$BT" >/dev/null
+  "$SDKM" --sdk_root="$SDK" "platforms;android-$API" "build-tools;$BT" | grep -vE '^\[|^$' || true
 fi
 PLAT="$SDK/platforms/android-$API/android.jar"
 BTD="$SDK/build-tools/$BT"
@@ -92,11 +101,11 @@ KS="$KEY_DIR/release.keystore"
 KP="$KEY_DIR/keystore.pass"
 if [ ! -f "$KS" ]; then
   log "ساخت کلید امضای دائمی…"
-  head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24 > "$KP"
+  python3 -c "import secrets; print(secrets.token_hex(16), end='')" > "$KP"
   chmod 600 "$KP"
   keytool -genkeypair -noprompt -keystore "$KS" -storetype PKCS12 -alias art -keyalg RSA -keysize 2048 \
     -validity 20000 -storepass "$(cat "$KP")" -keypass "$(cat "$KP")" \
-    -dname "CN=Mahdieh Lotfolahi Art, O=Mahdieh Lotfolahi Art, C=IR" >/dev/null 2>&1
+    -dname "CN=Mahdieh Lotfolahi Art, O=Mahdieh Lotfolahi Art, C=IR" >/dev/null
   chmod 600 "$KS"
 fi
 log "امضای APK…"
