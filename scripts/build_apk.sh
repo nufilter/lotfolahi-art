@@ -109,7 +109,7 @@ if [ ! -f "$KS" ]; then
   chmod 600 "$KS"
 fi
 log "امضای APK…"
-"$BTD/apksigner" sign --ks "$KS" --ks-key-alias art --ks-pass "file:$KP" --key-pass "file:$KP" \
+"$BTD/apksigner" sign --ks "$KS" --ks-key-alias art --ks-pass "file:$KP" \
   --out "$W/signed.apk" "$W/aligned.apk"
 "$BTD/apksigner" verify "$W/signed.apk"
 
