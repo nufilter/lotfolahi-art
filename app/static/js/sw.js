@@ -1,5 +1,5 @@
 // فقط فایل‌های ثابت کش می‌شوند؛ صفحات و اطلاعات همیشه از سرور خوانده می‌شوند.
-var C = 'art-static-v1';
+var C = 'art-static-v2';
 var ASSETS = ['/static/css/app.css', '/static/js/app.js', '/static/fonts/Vazirmatn.woff2', '/static/img/logo-sm.png', '/static/img/icon-192.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(ASSETS); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C; }).map(function (k) { return caches.delete(k); })); })); self.clients.claim(); });

@@ -64,6 +64,14 @@ class Settings:
         return f"sqlite:///{self.DATA_DIR / 'artschool.db'}"
 
     @property
+    def apk_dir(self):
+        return self.DATA_DIR / "app"
+
+    @property
+    def apk_path(self):
+        return self.apk_dir / "lotfolahi-art.apk"
+
+    @property
     def sms_enabled(self):
         return bool(self.SMS_PROVIDER and self.SMS_API_KEY)
 

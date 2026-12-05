@@ -303,3 +303,36 @@ def test_11_static_and_pwa(browser):
     assert b.get("/static/css/app.css").status_code == 200
     assert b.get("/sw.js").status_code == 200
     assert b.get("/healthz").json() == {"ok": True}
+
+
+def test_12_android_app_pages(browser):
+    from app.config import settings
+    b = browser()
+    r = b.get("/app")
+    assert r.status_code == 200 and "هنوز آماده نشده" in r.text
+    assert b.get("/app/lotfolahi-art.apk").status_code == 404
+    assert "دریافت اپ اندروید" not in b.get("/login").text
+    settings.apk_dir.mkdir(parents=True, exist_ok=True)
+    settings.apk_path.write_bytes(b"PK\x03\x04fake")
+    settings.apk_path.with_name("lotfolahi-art.apk.json").write_text('{"version":"1.20261205.1900","url":"x"}')
+    try:
+        assert "دریافت اپ اندروید" in b.get("/login").text
+        r = b.get("/app")
+        assert "دانلود اپ" in r.text and "۱.۲۰۲۶۱۲۰۵.۱۹۰۰" in r.text
+        r = b.get("/app/lotfolahi-art.apk")
+        assert r.status_code == 200 and r.headers["content-type"] == "application/vnd.android.package-archive"
+        r = b.c.get("/app", headers={"user-agent": "Mozilla LotfolahiArtApp/1"})
+        assert "از داخل اپ" in r.text
+        assert "دریافت اپ اندروید" not in b.c.get("/login", headers={"user-agent": "x LotfolahiArtApp/1"}).text
+        b.login("boss", "Boss12345")
+        assert b.get("/admin/app").status_code == 200
+        # کلید امضا داخل پشتیبان
+        keys = settings.apk_dir / "keys"
+        keys.mkdir(exist_ok=True)
+        (keys / "release.keystore").write_bytes(b"k")
+        from app.services.backup import create_backup
+        import tarfile
+        with tarfile.open(create_backup()) as t:
+            assert "android-keys/release.keystore" in t.getnames()
+    finally:
+        settings.apk_path.unlink()

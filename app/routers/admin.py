@@ -315,3 +315,10 @@ async def demo_purge(request: Request, db: Session = Depends(get_db), user=Depen
 @router.get("/integrations")
 def integrations(request: Request, user=Depends(admin_only)):
     return render(request, "admin/integrations.html", {"cfg": settings})
+
+
+# ================= اپ اندروید =================
+@router.get("/app")
+def app_status(request: Request, user=Depends(admin_only)):
+    from .common import apk_info
+    return render(request, "admin/app.html", {"apk": apk_info(), "cfg": settings})

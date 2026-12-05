@@ -37,6 +37,8 @@ def render(request: Request, name: str, ctx: dict | None = None, status_code: in
         "request": request, "brand": get_brand(), "user": user,
         "nav": NAV.get(user.role, []) if user else [],
         "path": request.url.path, "csrf": csrf_token(request), "flashes": pop_flashes(request),
+        "has_apk": settings.apk_path.exists(),
+        "in_app": "LotfolahiArtApp" in request.headers.get("user-agent", ""),
     }
     if ctx:
         data.update(ctx)

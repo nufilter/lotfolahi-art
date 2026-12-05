@@ -29,6 +29,9 @@ def create_backup():
         dst.close()
         with tarfile.open(out, "w:gz") as tar:
             tar.add(snap, arcname="artschool.db")
+            keys = settings.apk_dir / "keys"
+            if keys.is_dir():  # کلید امضای اپ اندروید — بدون آن، آپدیت اپ روی گوشی‌ها نصب نمی‌شود
+                tar.add(keys, arcname="android-keys")
     out.chmod(0o600)
     prune()
     return out
@@ -51,6 +54,13 @@ def restore_backup(archive: Path):
         with tarfile.open(archive, "r:gz") as tar:
             member = tar.getmember("artschool.db")
             tar.extract(member, tmp, filter="data")
+            keys_dst = settings.apk_dir / "keys"
+            key_members = [m for m in tar.getmembers() if m.name.startswith("android-keys/") and m.isfile()]
+            if key_members and not (keys_dst / "release.keystore").exists():
+                keys_dst.mkdir(parents=True, exist_ok=True)
+                for m in key_members:
+                    m.name = m.name.split("/", 1)[1]
+                    tar.extract(m, keys_dst, filter="data")
         snap = Path(tmp) / "artschool.db"
         src = sqlite3.connect(str(snap))
         dst = sqlite3.connect(str(target))

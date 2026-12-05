@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/static/img/icon-180.png">
-<link rel="stylesheet" href="/static/css/app.css?v=1">
+<link rel="stylesheet" href="/static/css/app.css?v=2">
 </head>
 <body class="auth">
 <div class="auth-box">
@@ -40,8 +40,9 @@
     <p class="muted" style="font-size:.8rem;margin-top:12px;text-align:center">رمز خود را فراموش کرده‌اید؟ با دفتر آموزشگاه تماس بگیرید:
       <a href="tel:{{ brand.phone }}" class="ltr">{{ brand.phone|fa }}</a></p>
   </div>
+  {% if has_apk and not in_app %}<a class="btn sec block" style="margin-top:14px;background:transparent;color:var(--cream);border-color:rgba(251,245,227,.4)" href="/app">📱 دریافت اپ اندروید</a>{% endif %}
   <div class="auth-foot">«{{ brand.slogan }}»<br>{{ brand.address }} · <a href="https://instagram.com/{{ brand.instagram }}" class="ltr" rel="noopener">@{{ brand.instagram }}</a></div>
 </div>
-<script src="/static/js/app.js?v=1" defer></script>
+<script src="/static/js/app.js?v=2" defer></script>
 </body>
 </html>

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}اپ اندروید{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;max-width:460px;margin:10px auto">
+  <img src="/static/img/icon-192.png" alt="" style="width:110px;border-radius:26px;box-shadow:var(--shadow)">
+  <h1 style="margin-top:12px">اپ اندروید {{ brand.short }}</h1>
+  <p class="muted">«{{ brand.slogan }}»</p>
+  {% if in_app %}
+    <div class="alert success" style="margin-top:14px">شما همین حالا از داخل اپ استفاده می‌کنید.</div>
+  {% elif apk %}
+    <a class="btn warm block" style="margin:16px 0 6px;font-size:1.05rem" href="/app/lotfolahi-art.apk">دانلود اپ ({{ (apk.size // 1024)|fa }} کیلوبایت)</a>
+    {% if apk.version %}<small>نسخه {{ apk.version|fa }}</small>{% endif %}
+  {% else %}
+    <div class="alert warning" style="margin-top:14px">فایل اپ هنوز آماده نشده است. لطفاً بعداً دوباره سر بزنید.</div>
+  {% endif %}
+</div>
+{% if apk and not in_app %}
+<div class="card" style="max-width:460px;margin:0 auto 14px">
+  <h2 style="margin-bottom:8px">راهنمای نصب</h2>
+  <ol style="margin:0;padding-right:20px;line-height:2.1">
+    <li>روی «دانلود اپ» بزنید و فایل را باز کنید.</li>
+    <li>اگر گوشی پرسید، اجازه‌ی «نصب از این منبع» را بدهید.</li>
+    <li>«نصب» را بزنید و برنامه را باز کنید.</li>
+    <li>با همان نام کاربری و رمزی که از آموزشگاه گرفته‌اید وارد شوید.</li>
+  </ol>
+  <p class="muted" style="font-size:.82rem;margin-top:8px">آیفون: این صفحه را در Safari باز کنید، دکمه‌ی اشتراک‌گذاری ← «Add to Home Screen».</p>
+</div>
+{% endif %}
+<p style="text-align:center"><a href="/">ورود به سامانه</a></p>
+{% endblock %}

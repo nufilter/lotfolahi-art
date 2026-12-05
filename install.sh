@@ -119,11 +119,17 @@ case "${1:-help}" in
   restart) systemctl restart artschool && echo "✓ ری‌استارت شد" ;;
   status)  systemctl --no-pager status artschool ;;
   logs)    journalctl -u artschool -n 200 --no-pager ;;
+  apk)
+    URL=$(grep -E '^BASE_URL=' "$DIR/.env" | cut -d= -f2-)
+    DATA=$(grep -E '^DATA_DIR=' "$DIR/.env" | cut -d= -f2-); DATA=${DATA:-$DIR/data}
+    bash "$DIR/scripts/build_apk.sh" "$URL" "$DATA/app/lotfolahi-art.apk" "$DATA/app/keys" \
+      && echo "لینک دانلود برای هنرجویان:  $URL/app" ;;
   help|-h|--help)
     cat <<H
 دستورهای سامانه آموزشگاه:
   artschool update                 به‌روزرسانی به آخرین نسخه
   artschool restart | status | logs
+  artschool apk                    ساخت / به‌روزرسانی اپ اندروید
   artschool create-admin           ساخت مدیر جدید
   artschool reset-password <user>  رمز موقت جدید برای یک کاربر
   artschool list-admins
@@ -183,6 +189,13 @@ if ! venv/bin/python cli.py list-admins | grep -q .; then
 fi
 
 BASE=$(grep -E '^BASE_URL=' .env | cut -d= -f2)
+if [ ! -f data/app/lotfolahi-art.apk ]; then
+  echo
+  B=$(ask "اپ اندروید هم ساخته شود؟ (چند دقیقه طول می‌کشد) y/n" "y")
+  if [ "$B" = "y" ] || [ "$B" = "Y" ]; then
+    /usr/local/bin/artschool apk || y "⚠ ساخت اپ ناموفق بود؛ بعداً با «artschool apk» دوباره امتحان کنید."
+  fi
+fi
 if curl -fsS --max-time 5 "http://127.0.0.1:$PORT/healthz" >/dev/null; then
   echo
   g "════════════════════════════════════════"

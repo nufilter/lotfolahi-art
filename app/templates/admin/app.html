@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}اپ اندروید{% endblock %}
+{% block content %}
+<div class="page-head"><h1>اپ اندروید</h1></div>
+<div class="card">
+  {% if apk %}
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><img src="/static/img/icon-192.png" style="width:56px;border-radius:14px" alt=""><div><b>اپ آماده است</b><br><small>نسخه {{ (apk.version or '—')|fa }} · {{ (apk.size // 1024)|fa }} کیلوبایت</small></div></div>
+  <dl class="kv"><dt>آدرس داخل اپ</dt><dd class="ltr">{{ apk.url or cfg.BASE_URL }}</dd><dt>لینک دانلود برای هنرجویان</dt><dd class="ltr" style="word-break:break-all">{{ cfg.BASE_URL }}/app</dd></dl>
+  {% if apk.url and apk.url != cfg.BASE_URL %}<div class="alert warning" style="margin-top:10px">آدرس سامانه تغییر کرده؛ اپ باید دوباره ساخته شود.</div>{% endif %}
+  <div class="actions" style="margin-top:12px"><a class="btn warm" href="/app/lotfolahi-art.apk">دانلود APK</a><a class="btn sec" href="/app">صفحه‌ی دانلود عمومی</a></div>
+  {% else %}
+  <div class="alert warning">اپ هنوز ساخته نشده است.</div>
+  {% endif %}
+</div>
+<div class="card flat">
+  <h3>ساخت یا به‌روزرسانی اپ</h3>
+  <p>روی سرور اجرا کنید:</p>
+  <pre class="ltr" style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto">artschool apk</pre>
+  <p class="muted" style="font-size:.84rem">بار اول ابزارهای اندروید دانلود می‌شوند (چند دقیقه). اپ آدرس فعلی سامانه را باز می‌کند، پس بعد از تغییر دامنه دوباره بسازید. نسخه‌ی جدید روی نسخه‌ی قبلی گوشی‌ها نصب می‌شود؛ کلید امضای اپ داخل پشتیبان‌ها نگه داشته می‌شود — آن را گم نکنید.</p>
+</div>
+{% endblock %}

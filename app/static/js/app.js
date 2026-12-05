@@ -1,3 +1,5 @@
+// داخل اپ اندروید، چاپ رسید از طریق سرویس چاپ اندروید انجام می‌شود
+if (window.AndroidBridge && window.AndroidBridge.print) { window.print = function () { window.AndroidBridge.print(); }; }
 // تأیید عملیات حساس + نمایش رمز + ثبت سرویس‌ورکر
 document.addEventListener('submit', function (e) {
   var msg = e.target.getAttribute('data-confirm');

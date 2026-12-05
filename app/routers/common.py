@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+import json
+
+from fastapi.responses import JSONResponse, FileResponse
 from sqlalchemy import select, or_, and_
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Announcement, ClassGroup, Enrollment
-from ..security import current_user, read_form, flash, audit, Forbidden, NotFound
+from ..config import settings
+from ..security import current_user, get_optional_user, read_form, flash, audit, Forbidden, NotFound
 from ..utils import require_text, opt_text, ValidationError
 from ..web import render, redirect, get_brand
 
@@ -101,3 +104,34 @@ def manifest():
             {"src": "/static/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ],
     }, media_type="application/manifest+json")
+
+
+# ---------- اپ اندروید ----------
+def apk_info():
+    p = settings.apk_path
+    if not p.exists():
+        return None
+    info = {"size": p.stat().st_size}
+    meta = p.with_name(p.name + ".json")
+    try:
+        info.update(json.loads(meta.read_text(encoding="utf-8")))
+    except Exception:
+        pass
+    return info
+
+
+def in_app(request: Request):
+    return "LotfolahiArtApp" in request.headers.get("user-agent", "")
+
+
+@router.get("/app")
+def app_page(request: Request, user=Depends(get_optional_user)):
+    return render(request, "app_download.html", {"apk": apk_info(), "in_app": in_app(request)})
+
+
+@router.get("/app/lotfolahi-art.apk")
+def app_download():
+    if not settings.apk_path.exists():
+        raise NotFound("فایل اپ اندروید هنوز ساخته نشده است.")
+    return FileResponse(settings.apk_path, filename="lotfolahi-art.apk",
+                        media_type="application/vnd.android.package-archive")
