@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ k.title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ k.title }}</h1><div class="sub">{{ m.schedule(k) }}</div></div><a class="btn sec sm" href="/student/classes">بازگشت</a></div>
+<div class="card"><dl class="kv"><dt>استاد</dt><dd>{{ k.teacher.full_name if k.teacher else '—' }}</dd><dt>شروع</dt><dd>{{ k.start_date|jdate_only }}</dd><dt>پایان</dt><dd>{{ k.end_date|jdate_only }}</dd>{% if k.room %}<dt>محل</dt><dd>{{ k.room }}</dd>{% endif %}<dt>وضعیت</dt><dd>{{ m.enroll_status(e.status) }}</dd></dl></div>
+{% if evals %}<div class="card"><h2 style="margin-bottom:8px">ارزشیابی استاد</h2>
+<ul class="list">{% for ev in evals %}<li><div class="grow"><div class="t">{{ ev.title or 'ارزشیابی' }}</div><div class="s" style="white-space:pre-line">{{ ev.comment }}</div><small>{{ ev.created_at|jdate_only }}</small></div>{% if ev.score is not none %}<span class="pill">{{ ev.score|fa }} از ۲۰</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+<div class="card"><h2 style="margin-bottom:8px">حضور و غیاب</h2>
+<ul class="list">{% for se, a in att %}<li><div class="grow"><div class="t">{{ se.date|jdate_long }}</div><div class="s">{{ se.topic or '' }}</div></div>
+  {% if se.status == 'canceled' %}<span class="pill g">جلسه لغو شد</span>{% elif a %}<span class="pill {{ {'present':'','absent':'r','late':'y','excused':'g'}[a.status] }}">{{ label('attendance', a.status) }}</span>{% else %}<span class="pill g">—</span>{% endif %}</li>
+{% else %}<li>{{ m.empty('هنوز جلسه‌ای ثبت نشده است.') }}</li>{% endfor %}</ul></div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}مالی{% endblock %}
+{% block content %}
+<div class="page-head"><h1>پرداخت‌ها</h1><a class="btn sec sm" href="/office/debts">{{ m.icon('wallet') }} بدهکاران</a></div>
+<form method="get" class="card flat">
+  <div class="row c3">
+    <div class="field"><label>از تاریخ</label><input name="from" value="{{ f_from }}" dir="ltr" placeholder="1403/09/01" inputmode="numeric"></div>
+    <div class="field"><label>تا تاریخ</label><input name="to" value="{{ f_to }}" dir="ltr" placeholder="1403/09/30" inputmode="numeric"></div>
+    <div class="field"><label>روش</label><select name="method"><option value="">همه</option>{% for k, v in STATUS.method.items() %}<option value="{{ k }}" {% if method == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  </div>
+  <button class="btn sec sm">{{ m.icon('search') }} فیلتر</button>
+</form>
+<div class="stat o" style="margin-bottom:14px"><div class="v">{{ sum|money }} تومان</div><div class="l">جمع {{ pg.total|fa }} پرداخت در این فیلتر</div></div>
+<div class="card"><ul class="list">
+{% for p in items %}
+<li><a class="rowlink" href="/office/payments/{{ p.id }}/receipt"><div class="avatar">{{ m.icon('check') }}</div>
+  <div class="grow"><div class="t">{{ p.enrollment.student.full_name }} {{ m.demo(p) }}</div><div class="s">{{ p.enrollment.klass.title }} · {{ p.paid_at|jdate }} · {{ label('method', p.method) }}</div></div></a>{{ m.money(p.amount) }}</li>
+{% else %}<li>{{ m.empty('پرداختی پیدا نشد.') }}</li>{% endfor %}
+</ul>
+{{ m.pager(pg, '?from=' ~ f_from ~ '&to=' ~ f_to ~ '&method=' ~ method ~ '&') }}
+</div>
+{% endblock %}

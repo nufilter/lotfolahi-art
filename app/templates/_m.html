@@ -1,0 +1,31 @@
+{% macro icon(name) %}<svg class="i"><use href="#{{ name }}"/></svg>{% endmacro %}
+
+{% macro demo(obj) %}{% if obj and obj.is_demo %}<span class="pill demo">آزمایشی</span>{% endif %}{% endmacro %}
+
+
+{% macro money(v, neg=false) %}<span class="money {% if neg and v > 0 %}neg{% endif %}">{{ v|money }} <small>تومان</small></span>{% endmacro %}
+
+{% macro empty(text) %}<div class="empty"><img src="/static/img/logo-sm.png" alt=""><div>{{ text }}</div></div>{% endmacro %}
+
+{% macro pager(pg, base) %}
+{% if pg.pages > 1 %}
+<div class="pager">
+  {% if pg.page > 1 %}<a class="btn sec sm" href="{{ base }}page={{ pg.page - 1 }}">قبلی</a>{% endif %}
+  <span>صفحه {{ pg.page|fa }} از {{ pg.pages|fa }}</span>
+  {% if pg.page < pg.pages %}<a class="btn sec sm" href="{{ base }}page={{ pg.page + 1 }}">بعدی</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro class_status(st) %}<span class="pill {{ {'open':'y','running':'','finished':'g','canceled':'r'}[st] }}">{{ label('class', st) }}</span>{% endmacro %}
+
+{% macro enroll_status(st) %}<span class="pill {{ {'active':'','withdrawn':'r','completed':'g'}[st] }}">{{ label('enroll', st) }}</span>{% endmacro %}
+
+{% macro att_badges(a) %}
+<span class="pill">{{ (a.get('present',0))|fa }} حاضر</span>
+{% if a.get('late') %}<span class="pill y">{{ a.late|fa }} تأخیر</span>{% endif %}
+{% if a.get('absent') %}<span class="pill r">{{ a.absent|fa }} غایب</span>{% endif %}
+{% if a.get('excused') %}<span class="pill g">{{ a.excused|fa }} موجه</span>{% endif %}
+{% endmacro %}
+
+{% macro schedule(k) %}{{ k.weekdays|weekdays }}{% if k.start_time %} · <span class="ltr">{{ k.start_time|fa }}{% if k.end_time %}–{{ k.end_time|fa }}{% endif %}</span>{% endif %}{% endmacro %}

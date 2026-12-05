@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}پیامک و درگاه{% endblock %}
+{% block content %}
+<div class="page-head"><h1>اتصال به سرویس‌های بیرونی</h1></div>
+<div class="card">
+  <div class="card-head"><h2>{{ m.icon('sms') }} پیامک</h2>{% if cfg.sms_enabled %}<span class="pill">متصل ({{ cfg.SMS_PROVIDER }})</span>{% else %}<span class="pill y">غیرفعال</span>{% endif %}</div>
+  <p>کاربرد: ارسال اطلاعات ورود هنرجو، یادآوری بدهی، پیام گروهی به کلاس.</p>
+  {% if not cfg.sms_enabled %}
+  <p><b>برای فعال‌سازی لازم است:</b></p>
+  <ol style="margin:4px 0;padding-right:20px">
+    <li>یک حساب در <b>کاوه‌نگار</b> (kavenegar.com) یا <b>sms.ir</b> با شارژ و یک خط ارسال</li>
+    <li>کلید API (از پنل همان سرویس)</li>
+    <li>شماره خط ارسال</li>
+  </ol>
+  <p>سپس روی سرور اجرا کنید: <code class="ltr">artschool config</code> و گزینه‌ی پیامک را پر کنید.</p>
+  {% endif %}
+</div>
+<div class="card">
+  <div class="card-head"><h2>{{ m.icon('wallet') }} درگاه پرداخت اینترنتی</h2>{% if cfg.payment_enabled %}<span class="pill">متصل (زرین‌پال{{ ' — سندباکس' if cfg.ZARINPAL_SANDBOX }})</span>{% else %}<span class="pill y">غیرفعال</span>{% endif %}</div>
+  <p>کاربرد: هنرجو می‌تواند مانده‌ی شهریه را از پنل خود آنلاین بپردازد و پرداخت خودکار ثبت می‌شود.</p>
+  {% if not cfg.payment_enabled %}
+  <p><b>برای فعال‌سازی لازم است:</b></p>
+  <ol style="margin:4px 0;padding-right:20px">
+    <li>درگاه تأییدشده‌ی <b>زرین‌پال</b> برای دامنه‌ی سامانه (<span class="ltr">{{ cfg.BASE_URL }}</span>)</li>
+    <li>کد مرچنت ۳۶ کاراکتری</li>
+    <li>دامنه با HTTPS (نصب‌کننده خودکار می‌گیرد)</li>
+  </ol>
+  <p>سپس روی سرور اجرا کنید: <code class="ltr">artschool config</code> و گزینه‌ی درگاه را پر کنید.</p>
+  <p class="muted" style="font-size:.82rem">تا آن زمان دکمه‌ی پرداخت آنلاین به هنرجو نمایش داده نمی‌شود و پرداخت‌ها حضوری در دفتر ثبت می‌شوند.</p>
+  {% endif %}
+</div>
+{% endblock %}

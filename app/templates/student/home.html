@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}خانه{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>سلام، {{ s.first_name }} 🎨</h1><div class="sub">«{{ brand.slogan }}»</div></div></div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ ens|selectattr('status','equalto','active')|list|length|fa }}</div><div class="l">کلاس فعال</div></div>
+  <div class="stat {{ 'r' if balance > 0 else '' }}"><div class="v">{{ balance|money }}</div><div class="l">مانده شهریه (تومان)</div></div>
+</div>
+{% if balance > 0 %}<div class="alert warning">مانده‌ی شهریه‌ی شما {{ balance|money }} تومان است. <a href="/student/payments">جزئیات</a></div>{% endif %}
+<h2 style="margin:6px 0 10px">کلاس‌های من</h2>
+{% for e in ens %}
+<a class="card" href="/student/classes/{{ e.class_id }}" style="display:block;color:inherit;text-decoration:none">
+  <div class="card-head" style="margin-bottom:2px"><h3>{{ e.klass.title }}</h3>{{ m.class_status(e.klass.status) }}</div>
+  <small>{{ m.schedule(e.klass) }}</small><br><small>استاد: {{ e.klass.teacher.full_name if e.klass.teacher else '—' }}</small>
+</a>
+{% else %}<div class="card">{{ m.empty('هنوز در کلاسی ثبت‌نام نشده‌اید.') }}</div>{% endfor %}
+{% if news %}<div class="card"><div class="card-head"><h2>اطلاعیه‌ها</h2><a href="/announcements">همه</a></div>
+<ul class="list">{% for a in news %}<li><div class="grow"><div class="t">{{ a.title }}</div><small>{{ a.created_at|jdate_only }}</small></div></li>{% endfor %}</ul></div>{% endif %}
+<div class="card flat" style="text-align:center"><small>{{ brand.address }}</small><br><a href="tel:{{ brand.phone }}">{{ brand.phone|fa }}</a> · <a class="ltr" href="https://instagram.com/{{ brand.instagram }}" rel="noopener">@{{ brand.instagram }}</a></div>
+{% endblock %}

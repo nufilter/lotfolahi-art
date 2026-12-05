@@ -1,0 +1,43 @@
+{% import "_m.html" as m %}
+<div class="stats">
+  <div class="stat"><div class="v">{{ students_count|fa }}</div><div class="l">هنرجوی فعال</div></div>
+  <div class="stat y"><div class="v">{{ classes_count|fa }}</div><div class="l">کلاس جاری</div></div>
+  <div class="stat o"><div class="v">{{ today_income|money }}</div><div class="l">دریافتی امروز (تومان)</div></div>
+  <div class="stat p"><div class="v">{{ month_income|money }}</div><div class="l">دریافتی این ماه (تومان)</div></div>
+</div>
+{% if demo_count %}<div class="alert warning">{{ demo_count|fa }} هنرجوی آزمایشی در سامانه است. آمار بالا شامل داده‌های آزمایشی هم می‌شود.{% if user.role == 'admin' %} <a href="/admin/demo">مدیریت داده آزمایشی</a>{% endif %}</div>{% endif %}
+<div class="actions" style="margin-bottom:14px">
+  <a class="btn warm" href="/office/students/new">{{ m.icon('plus') }} هنرجوی جدید</a>
+  <a class="btn sec" href="/office/classes/new">{{ m.icon('palette') }} کلاس جدید</a>
+  <a class="btn sec" href="/office/debts">{{ m.icon('wallet') }} بدهکاران</a>
+</div>
+<div class="grid two">
+<div class="card">
+  <div class="card-head"><h2>کلاس‌های امروز</h2><small>{{ today_jalali()|fa }}</small></div>
+  <ul class="list">
+  {% for k in today_classes %}
+    <li><a class="rowlink" href="/office/classes/{{ k.id }}"><div class="avatar">{{ m.icon('clock') }}</div>
+      <div class="grow"><div class="t">{{ k.title }}</div><div class="s"><span class="ltr">{{ k.start_time|fa }}</span> · {{ k.teacher.full_name if k.teacher else 'بدون استاد' }}{% if k.room %} · {{ k.room }}{% endif %}</div></div></a>
+      <a class="btn sec sm" href="/office/classes/{{ k.id }}/attendance">حضور</a></li>
+  {% else %}<li>{{ m.empty('امروز کلاسی برنامه‌ریزی نشده است.') }}</li>{% endfor %}
+  </ul>
+</div>
+<div class="card">
+  <div class="card-head"><h2>بیشترین بدهی‌ها</h2><a href="/office/debts">همه ({{ debts|length|fa }})</a></div>
+  <ul class="list">
+  {% for e in debts[:5] %}
+    <li><a class="rowlink" href="/office/students/{{ e.student_id }}"><div class="avatar o">{{ e.student.first_name[:1] }}</div>
+      <div class="grow"><div class="t">{{ e.student.full_name }}</div><div class="s">{{ e.klass.title }}</div></div></a>{{ m.money(e.balance, true) }}</li>
+  {% else %}<li>{{ m.empty('بدهی معوقی وجود ندارد.') }}</li>{% endfor %}
+  </ul>
+</div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>آخرین پرداخت‌ها</h2><a href="/office/payments">همه</a></div>
+  <ul class="list">
+  {% for p in recent_payments %}
+    <li><a class="rowlink" href="/office/payments/{{ p.id }}/receipt"><div class="avatar">{{ m.icon('check') }}</div>
+      <div class="grow"><div class="t">{{ p.enrollment.student.full_name }}</div><div class="s">{{ p.paid_at|jdate }} · {{ label('method', p.method) }}</div></div></a>{{ m.money(p.amount) }}</li>
+  {% else %}<li>{{ m.empty('هنوز پرداختی ثبت نشده است.') }}</li>{% endfor %}
+  </ul>
+</div>

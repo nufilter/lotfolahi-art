@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}پیامک{% endblock %}
+{% block content %}
+<div class="page-head"><h1>پیامک</h1></div>
+{% if not settings.sms_enabled %}<div class="alert warning">سرویس پیامک هنوز پیکربندی نشده است؛ پیام‌ها ارسال نمی‌شوند و فقط در گزارش زیر ثبت می‌شوند.{% if user.role == 'admin' %} <a href="/admin/integrations">راهنمای فعال‌سازی</a>{% endif %}</div>{% endif %}
+<form method="post" class="card" data-confirm="پیامک ارسال شود؟">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="field"><label>گیرنده</label><select name="target" id="tg">
+    <option value="phone">یک شماره</option><option value="class">همه هنرجویان یک کلاس</option><option value="debtors">همه بدهکاران</option></select></div>
+  <div class="row c2">
+    <div class="field"><label>شماره (برای «یک شماره»)</label><input name="phone" dir="ltr" inputmode="tel" placeholder="09xxxxxxxxx"></div>
+    <div class="field"><label>کلاس (برای «یک کلاس»)</label><select name="class_id"><option value="">—</option>{% for k in classes %}<option value="{{ k.id }}">{{ k.title }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label>متن پیامک</label><textarea name="text" required maxlength="600">
+
+{{ brand.short }}</textarea></div>
+  <button class="btn">{{ m.icon('sms') }} ارسال</button>
+</form>
+<div class="card"><h2 style="margin-bottom:8px">آخرین پیامک‌ها</h2>
+<ul class="list">{% for l in logs %}<li><div class="grow"><div class="t ltr">{{ l.to_phone|fa }}</div><div class="s" style="white-space:pre-line">{{ l.text|truncate(120) }}</div><small>{{ l.created_at|jdate }}{% if l.status != 'sent' %} · {{ l.provider_message }}{% endif %}</small></div>
+<span class="pill {{ {'sent':'','failed':'r','disabled':'y'}[l.status] }}">{{ label('sms', l.status) }}</span></li>
+{% else %}<li>{{ m.empty('هنوز پیامکی ثبت نشده است.') }}</li>{% endfor %}</ul></div>
+{% endblock %}

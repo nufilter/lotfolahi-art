@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}حساب من{% endblock %}
+{% block content %}
+<div class="page-head"><h1>حساب من</h1></div>
+<div class="card">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+    <div class="avatar" style="width:54px;height:54px;font-size:1.3rem">{{ user.full_name[:1] }}</div>
+    <div><h2>{{ user.full_name }} {{ m.demo(user) }}</h2><small>{{ user.role_label }}</small></div>
+  </div>
+  <dl class="kv">
+    <dt>نام کاربری</dt><dd class="ltr">{{ user.username }}</dd>
+    {% if user.phone %}<dt>موبایل</dt><dd>{{ user.phone|fa }}</dd>{% endif %}
+    {% if user.specialty %}<dt>تخصص</dt><dd>{{ user.specialty }}</dd>{% endif %}
+    <dt>آخرین ورود</dt><dd>{{ user.last_login_at|jdate }}</dd>
+  </dl>
+</div>
+<div class="actions">
+  <a class="btn sec" href="/account/password">{{ m.icon('key') }} تغییر رمز عبور</a>
+  <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger">{{ m.icon('logout') }} خروج از حساب</button></form>
+</div>
+<hr class="leaf">
+<div class="card flat" style="text-align:center">
+  <b>{{ brand.name }}</b><br><small>{{ brand.address }}</small><br>
+  <a href="tel:{{ brand.phone }}">{{ brand.phone|fa }}</a> · <a class="ltr" href="https://instagram.com/{{ brand.instagram }}" rel="noopener">@{{ brand.instagram }}</a>
+</div>
+{% endblock %}

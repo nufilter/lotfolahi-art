@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}رسید پرداخت{% endblock %}
+{% block content %}
+<div class="actions no-print" style="margin-bottom:12px">
+  <button class="btn" onclick="window.print()">{{ m.icon('print') }} چاپ رسید</button>
+  <a class="btn sec" href="/office/students/{{ e.student_id }}">پرونده هنرجو</a>
+</div>
+<div class="receipt {% if p.is_demo %}demo{% endif %}">
+  <div class="head"><img src="/static/img/logo-sm.png" alt=""><div><b>{{ brand.name }}</b><br><small>رسید پرداخت شهریه · شماره {{ p.id|fa }}</small></div></div>
+  <dl class="kv">
+    <dt>هنرجو</dt><dd>{{ e.student.full_name }}</dd>
+    <dt>کلاس</dt><dd>{{ e.klass.title }}</dd>
+    <dt>تاریخ</dt><dd>{{ p.paid_at|jdate }}</dd>
+    <dt>روش</dt><dd>{{ label('method', p.method) }}{% if p.reference %} · <span class="ltr">{{ p.reference|fa }}</span>{% endif %}</dd>
+    {% if p.recorder %}<dt>ثبت‌کننده</dt><dd>{{ p.recorder.full_name }}</dd>{% endif %}
+  </dl>
+  <div class="amount">{{ p.amount|money }} تومان</div>
+  <dl class="kv">
+    <dt>شهریه پس از تخفیف</dt><dd>{{ e.payable|money }} تومان</dd>
+    <dt>جمع پرداختی</dt><dd>{{ e.paid|money }} تومان</dd>
+    <dt>مانده</dt><dd>{{ e.balance|money }} تومان</dd>
+  </dl>
+  <hr class="leaf">
+  <p style="text-align:center;font-size:.8rem" class="muted">{{ brand.address }} · {{ brand.phone|fa }}<br>«{{ brand.slogan }}»</p>
+</div>
+{% endblock %}

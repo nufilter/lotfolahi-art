@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}اطلاعیه‌ها{% endblock %}
+{% block content %}
+<div class="page-head"><h1>اطلاعیه‌ها</h1></div>
+{% if can_post %}
+<div class="card">
+<details {% if not items %}open{% endif %}>
+  <summary>اطلاعیه‌ی جدید</summary>
+  <form method="post" action="/announcements" style="margin-top:12px">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="field"><label>عنوان</label><input name="title" required maxlength="160"></div>
+    <div class="field"><label>متن</label><textarea name="body" maxlength="4000"></textarea></div>
+    <div class="row c2">
+      {% if user.role != 'teacher' %}
+      <div class="field"><label>مخاطب</label>
+        <select name="audience">{% for k, v in STATUS.audience.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div class="field"><label>کلاس {% if user.role != 'teacher' %}(اگر مخاطب «یک کلاس» است){% endif %}</label>
+        <select name="class_id"><option value="">—</option>{% for k in classes %}<option value="{{ k.id }}">{{ k.title }}</option>{% endfor %}</select></div>
+    </div>
+    <button class="btn">انتشار</button>
+  </form>
+</details>
+</div>
+{% endif %}
+{% for a in items %}
+<div class="card">
+  <div class="card-head" style="margin-bottom:4px">
+    <h2>{{ a.title }} {{ m.demo(a) }}</h2>
+    <span class="pill {{ 'o' if a.audience == 'class' else '' }}">{{ a.klass.title if a.audience == 'class' and a.klass else label('audience', a.audience) }}</span>
+  </div>
+  {% if a.body %}<p style="white-space:pre-line">{{ a.body }}</p>{% endif %}
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+    <small>{{ a.created_at|jdate }}{% if a.author %} · {{ a.author.full_name }}{% endif %}</small>
+    {% if user.role == 'admin' or a.created_by == user.id %}
+    <form method="post" action="/announcements/{{ a.id }}/delete" class="inline" data-confirm="این اطلاعیه حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger sm">حذف</button></form>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="card">{{ m.empty('اطلاعیه‌ای وجود ندارد.') }}</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ k.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ k.title }} {{ m.demo(k) }}</h1><div class="sub">{{ k.course.title }} · {{ m.schedule(k) }}</div></div>
+  <div class="actions"><a class="btn sec sm" href="/office/classes/{{ k.id }}/edit">ویرایش</a><a class="btn sm" href="/office/classes/{{ k.id }}/attendance">{{ m.icon('check') }} حضور و غیاب</a></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ active_count|fa }} / {{ k.capacity|fa }}</div><div class="l">ظرفیت</div></div>
+  <div class="stat y"><div class="v">{{ k.sessions|selectattr('status','equalto','held')|list|length|fa }} / {{ k.sessions_count|fa }}</div><div class="l">جلسات برگزارشده</div></div>
+  <div class="stat o"><div class="v">{{ k.fee|money }}</div><div class="l">شهریه (تومان)</div></div>
+  <div class="stat p"><div class="v" style="font-size:1rem">{{ k.teacher.full_name if k.teacher else '—' }}</div><div class="l">استاد</div></div>
+</div>
+<div class="card">
+  <dl class="kv"><dt>وضعیت</dt><dd>{{ m.class_status(k.status) }}</dd><dt>شروع</dt><dd>{{ k.start_date|jdate_only }}</dd><dt>پایان</dt><dd>{{ k.end_date|jdate_only }}</dd>{% if k.room %}<dt>محل</dt><dd>{{ k.room }}</dd>{% endif %}</dl>
+</div>
+<div class="card">
+  <div class="card-head"><h2>هنرجویان</h2></div>
+  <div class="table-wrap"><table>
+    <tr><th>نام</th><th>حضور</th><th>مانده</th><th></th></tr>
+    {% for e in roster %}
+    <tr {% if e.status != 'active' %}style="opacity:.55"{% endif %}><td><a href="/office/students/{{ e.student_id }}">{{ e.student.full_name }}</a> {{ m.demo(e.student) }} {% if e.status != 'active' %}{{ m.enroll_status(e.status) }}{% endif %}</td>
+      <td>{{ m.att_badges(att.get(e.student_id, {})) }}</td>
+      <td>{{ m.money(e.balance, true) }}</td>
+      <td>{% if e.balance > 0 %}<a class="btn warm sm" href="/office/enrollments/{{ e.id }}/pay">پرداخت</a>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="4">{{ m.empty('هنوز هنرجویی ثبت‌نام نکرده است.') }}</td></tr>{% endfor %}
+  </table></div>
+  {% if k.status in ('open','running') %}
+  <details style="margin-top:12px"><summary>افزودن هنرجو به این کلاس</summary>
+  {% if candidates %}
+  <form method="post" action="/office/classes/{{ k.id }}/enroll" style="margin-top:10px">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="field"><label>هنرجو</label><select name="student_id" required>{% for s in candidates %}<option value="{{ s.id }}">{{ s.full_name }} — {{ s.phone|fa }}</option>{% endfor %}</select></div>
+    <div class="row c2"><div class="field"><label>شهریه (خالی = {{ k.fee|money }})</label><input name="fee" data-money inputmode="numeric" dir="ltr"></div>
+    <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr"></div></div>
+    <button class="btn">ثبت‌نام</button>
+  </form>
+  {% else %}<p class="muted">هنرجوی فعال دیگری وجود ندارد. <a href="/office/students/new">ثبت هنرجوی جدید</a></p>{% endif %}
+  </details>
+  {% endif %}
+</div>
+<div class="card">
+  <h2 style="margin-bottom:8px">جلسات اخیر</h2>
+  <ul class="list">{% for se in sessions %}<li><a class="rowlink" href="/office/classes/{{ k.id }}/attendance?date={{ se.date|jdate_input }}"><div class="avatar">{{ m.icon('cal') }}</div><div class="grow"><div class="t">{{ se.date|jdate_long }}</div><div class="s">{{ se.topic or '—' }}</div></div></a>{% if se.status == 'canceled' %}<span class="pill r">لغو</span>{% endif %}</li>
+  {% else %}<li>{{ m.empty('هنوز جلسه‌ای ثبت نشده است.') }}</li>{% endfor %}</ul>
+</div>
+{% if evals %}
+<div class="card"><h2 style="margin-bottom:8px">ارزشیابی‌های استاد</h2>
+<ul class="list">{% for ev in evals %}<li><div class="grow"><div class="t">{{ ev.student.full_name }}{% if ev.title %} · {{ ev.title }}{% endif %}</div><div class="s">{{ ev.comment }}</div></div>{% if ev.score is not none %}<span class="pill">{{ ev.score|fa }}/۲۰</span>{% endif %}</li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

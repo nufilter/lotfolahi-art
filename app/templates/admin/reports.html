@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}گزارش‌ها{% endblock %}
+{% block content %}
+<div class="page-head"><h1>گزارش‌ها</h1></div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ all_time|money }}</div><div class="l">کل دریافتی (تومان)</div></div>
+  <div class="stat r"><div class="v">{{ debt_total|money }}</div><div class="l">مانده شهریه‌ها ({{ debt_count|fa }} مورد)</div></div>
+</div>
+<div class="card"><div class="card-head"><h2>دریافتی ماهانه — ۱۲ ماه اخیر</h2><small>تومان</small></div>
+  <div class="bars" style="height:180px">{% for r in months %}<div class="b" title="{{ r.total|money }}"><i style="height:{{ r.pct }}%"></i><span>{{ r.label }}</span></div>{% endfor %}</div>
+  <div class="table-wrap" style="margin-top:12px"><table><tr><th>ماه</th><th>دریافتی</th></tr>{% for r in months|reverse %}<tr><td>{{ r.label }}</td><td>{{ r.total|money }}</td></tr>{% endfor %}</table></div>
+</div>
+<div class="grid two">
+<div class="card"><h2 style="margin-bottom:8px">به تفکیک روش پرداخت</h2>
+<table>{% for meth, total, n in by_method %}<tr><td>{{ label('method', meth) }}</td><td>{{ n|fa }} مورد</td><td>{{ total|money }}</td></tr>{% else %}<tr><td>—</td></tr>{% endfor %}</table></div>
+<div class="card"><h2 style="margin-bottom:8px">به تفکیک درس</h2>
+<table>{% for t, total in by_course %}<tr><td>{{ t }}</td><td>{{ total|money }}</td></tr>{% else %}<tr><td>—</td></tr>{% endfor %}</table></div>
+</div>
+<div class="card"><h2 style="margin-bottom:8px">ظرفیت کلاس‌های جاری</h2>
+<table><tr><th>کلاس</th><th>استاد</th><th>ثبت‌نام</th></tr>{% for k in classes %}{% set n = k.enrollments|selectattr('status','equalto','active')|list|length %}<tr><td><a href="/office/classes/{{ k.id }}">{{ k.title }}</a></td><td>{{ k.teacher.full_name if k.teacher else '—' }}</td><td>{{ n|fa }} / {{ k.capacity|fa }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

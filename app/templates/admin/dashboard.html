@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}داشبورد مدیر{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>سلام، {{ user.full_name }}</h1><div class="sub">{{ today_jalali()|fa }} · پنل مدیریت</div></div>
+  <a class="btn sec sm" href="/admin/reports">{{ m.icon('chart') }} گزارش‌ها</a></div>
+{% include "office/_dash_body.html" %}
+<div class="card">
+  <div class="card-head"><h2>دریافتی شش ماه اخیر</h2><small>تومان</small></div>
+  <div class="bars">{% for r in chart %}<div class="b" title="{{ r.total|money }}"><span>{{ (r.total // 1000000)|fa if r.total >= 1000000 else '' }}{% if r.total >= 1000000 %}م{% endif %}</span><i style="height:{{ r.pct }}%"></i><span>{{ r.label }}</span></div>{% endfor %}</div>
+</div>
+<div class="tiles">
+  <a class="tile" href="/admin/users"><span class="ic">{{ m.icon('users') }}</span>کارکنان<small class="muted">{{ teachers_count|fa }} استاد فعال</small></a>
+  <a class="tile" href="/announcements"><span class="ic">{{ m.icon('bell') }}</span>اطلاعیه‌ها</a>
+  <a class="tile" href="/admin/backups"><span class="ic">{{ m.icon('db') }}</span>پشتیبان‌گیری</a>
+  <a class="tile" href="/admin/more"><span class="ic">{{ m.icon('grid') }}</span>همه امکانات</a>
+</div>
+{% endblock %}

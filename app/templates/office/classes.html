@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}کلاس‌ها{% endblock %}
+{% block content %}
+<div class="page-head"><h1>کلاس‌ها</h1><div class="actions"><a class="btn sec sm" href="/office/courses">{{ m.icon('book') }} درس‌ها</a><a class="btn warm" href="/office/classes/new">{{ m.icon('plus') }} کلاس جدید</a></div></div>
+<div class="tabs">
+  <a href="?status=current" class="{{ 'on' if status == 'current' }}">جاری</a>
+  <a href="?status=finished" class="{{ 'on' if status == 'finished' }}">پایان‌یافته</a>
+  <a href="?status=canceled" class="{{ 'on' if status == 'canceled' }}">لغوشده</a>
+  <a href="?status=all" class="{{ 'on' if status == 'all' }}">همه</a>
+</div>
+{% for k in items %}{% set n = k.enrollments|selectattr('status','equalto','active')|list|length %}
+<a class="card" href="/office/classes/{{ k.id }}" style="display:block;color:inherit;text-decoration:none">
+  <div class="card-head" style="margin-bottom:4px"><h2>{{ k.title }} {{ m.demo(k) }}</h2>{{ m.class_status(k.status) }}</div>
+  <div class="muted" style="font-size:.85rem">{{ m.schedule(k) }}</div>
+  <div class="muted" style="font-size:.85rem">{{ m.icon('user') }} {{ k.teacher.full_name if k.teacher else 'بدون استاد' }}{% if k.room %} · {{ k.room }}{% endif %}</div>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div class="progress" style="flex:1"><i style="width:{{ [n * 100 // (k.capacity or 1), 100]|min }}%"></i></div><small>{{ n|fa }} / {{ k.capacity|fa }} نفر</small></div>
+</a>
+{% else %}<div class="card">{{ m.empty('کلاسی در این بخش نیست.') }}</div>{% endfor %}
+<a class="fab" href="/office/classes/new" aria-label="کلاس جدید">{{ m.icon('plus') }}</a>
+{% endblock %}

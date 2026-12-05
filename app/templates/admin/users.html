@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}کارکنان{% endblock %}
+{% block content %}
+<div class="page-head"><h1>کارکنان</h1><a class="btn warm" href="/admin/users/new">{{ m.icon('plus') }} حساب جدید</a></div>
+<div class="tabs">
+  <a href="?" class="{{ 'on' if not role }}">همه</a>
+  <a href="?role=teacher" class="{{ 'on' if role == 'teacher' }}">استادان</a>
+  <a href="?role=secretary" class="{{ 'on' if role == 'secretary' }}">منشی‌ها</a>
+  <a href="?role=admin" class="{{ 'on' if role == 'admin' }}">مدیران</a>
+</div>
+<div class="card"><ul class="list">
+{% for u in items %}
+<li><a class="rowlink" href="/admin/users/{{ u.id }}/edit"><div class="avatar {{ 'o' if u.role == 'admin' }}">{{ u.full_name[:1] }}</div>
+  <div class="grow"><div class="t">{{ u.full_name }} {{ m.demo(u) }} {% if not u.is_active %}<span class="pill r">غیرفعال</span>{% endif %}</div>
+  <div class="s">{{ u.role_label }} · <span class="ltr">{{ u.username }}</span>{% if u.specialty %} · {{ u.specialty }}{% endif %}</div></div></a>
+  {% if u.id != user.id %}<form class="inline" method="post" action="/admin/users/{{ u.id }}/reset" data-confirm="رمز {{ u.full_name }} بازنشانی شود؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sec sm" aria-label="رمز جدید">{{ m.icon('key') }}</button></form>{% endif %}</li>
+{% else %}<li>{{ m.empty('کاربری نیست.') }}</li>{% endfor %}
+</ul></div>
+<p class="muted" style="font-size:.82rem">حساب هنرجویان از پرونده‌ی هر هنرجو (بخش هنرجویان) ساخته می‌شود.</p>
+{% endblock %}

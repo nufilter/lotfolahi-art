@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}پشتیبان‌گیری{% endblock %}
+{% block content %}
+<div class="page-head"><h1>پشتیبان‌گیری</h1>
+<form method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn warm">{{ m.icon('db') }} ساخت نسخه پشتیبان</button></form></div>
+<div class="alert success">روی سرور هر شب ساعت ۳ بامداد به‌طور خودکار نسخه‌ی پشتیبان ساخته می‌شود و {{ keep|fa }} نسخه‌ی آخر نگه داشته می‌شود. توصیه می‌شود هفته‌ای یک‌بار یک نسخه را دانلود و جایی بیرون از سرور نگه دارید.</div>
+<div class="card"><ul class="list">
+{% for f in files %}<li><div class="avatar">{{ m.icon('db') }}</div><div class="grow"><div class="t ltr" style="font-size:.85rem">{{ f.name }}</div><div class="s">{{ f.time|jdate }} · {{ (f.size // 1024)|fa }} کیلوبایت</div></div><a class="btn sec sm" href="/admin/backups/{{ f.name }}">دانلود</a></li>
+{% else %}<li>{{ m.empty('هنوز نسخه‌ی پشتیبانی ساخته نشده است.') }}</li>{% endfor %}
+</ul></div>
+{% endblock %}

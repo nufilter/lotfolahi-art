@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;max-width:480px;margin:30px auto;padding:28px 18px">
+  <img src="/static/img/logo-sm.png" alt="" style="width:120px;opacity:.8">
+  <h1 style="margin-top:10px">{{ title }}</h1>
+  <p class="muted" style="margin:10px 0 18px">{{ message }}</p>
+  <div class="actions" style="justify-content:center">
+    <a class="btn sec" href="javascript:history.back()">بازگشت</a>
+    <a class="btn" href="/">صفحه اصلی</a>
+  </div>
+  <p class="muted" style="font-size:.75rem;margin-top:14px">کد خطا: {{ code|fa }}</p>
+</div>
+{% endblock %}

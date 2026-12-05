@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ویرایش درس' if c else 'درس جدید' }}{% endblock %}
+{% macro v(name, default='') %}{{ form.get(name) if form.get(name) is not none else default }}{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>{{ 'ویرایش درس' if c else 'درس جدید' }}</h1><a class="btn sec sm" href="/office/courses">انصراف</a></div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="field"><label>عنوان درس *</label><input name="title" required maxlength="120" value="{{ v('title', c.title if c else '') }}" placeholder="مثلاً: نقاشی رنگ روغن"></div>
+  <div class="row c2">
+    <div class="field"><label>دسته</label><input name="category" maxlength="60" value="{{ v('category', c.category if c else '') }}" placeholder="نقاشی / طراحی / کودک"></div>
+    <div class="field"><label>سطح</label><input name="level" maxlength="40" value="{{ v('level', c.level if c else '') }}" placeholder="مقدماتی / پیشرفته"></div>
+  </div>
+  <div class="row c2">
+    <div class="field"><label>شهریه پیش‌فرض (تومان)</label><input name="default_fee" data-money inputmode="numeric" dir="ltr" value="{{ v('default_fee', c.default_fee if c else '') }}"><div class="hint" data-money-hint></div></div>
+    <div class="field"><label>تعداد جلسات</label><input name="default_sessions" inputmode="numeric" dir="ltr" value="{{ v('default_sessions', c.default_sessions if c else 8) }}"></div>
+  </div>
+  <div class="field"><label>توضیحات</label><textarea name="description">{{ v('description', c.description if c else '') }}</textarea></div>
+  <div class="field"><label>وضعیت</label><select name="is_active"><option value="1">فعال</option><option value="0" {% if c and not c.is_active %}selected{% endif %}>غیرفعال</option></select></div>
+  <button class="btn block">ذخیره</button>
+</form>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ 'ویرایش کاربر' if u else 'حساب جدید' }}{% endblock %}
+{% macro v(name, default='') %}{{ form.get(name) if form.get(name) is not none else default }}{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>{{ 'ویرایش ' ~ u.full_name if u else 'ساخت حساب کارکنان' }}</h1><a class="btn sec sm" href="/admin/users">انصراف</a></div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="field"><label>نقش *</label><select name="role">{% for k, vv in [('teacher','استاد'),('secretary','منشی'),('admin','مدیر')] %}<option value="{{ k }}" {% if v('role', u.role if u else 'teacher') == k %}selected{% endif %}>{{ vv }}</option>{% endfor %}</select></div>
+  <div class="field"><label>نام و نام خانوادگی *</label><input name="full_name" required maxlength="120" value="{{ v('full_name', u.full_name if u else '') }}"></div>
+  {% if not u %}
+  <div class="field"><label>نام کاربری (انگلیسی) *</label><input name="username" required dir="ltr" autocapitalize="off" value="{{ v('username') }}" placeholder="مثلاً: sara.teacher"></div>
+  <div class="field"><label>رمز عبور اولیه</label><input name="password" dir="ltr" autocomplete="new-password" placeholder="خالی بگذارید تا رمز تصادفی ساخته شود"><div class="hint">کاربر در اولین ورود ملزم به تغییر رمز است.</div></div>
+  {% else %}<p class="muted">نام کاربری: <span class="ltr">{{ u.username }}</span></p>{% endif %}
+  <div class="field"><label>موبایل</label><input name="phone" dir="ltr" inputmode="tel" value="{{ v('phone', u.phone if u else '') }}"></div>
+  <div class="field"><label>تخصص (برای استاد)</label><input name="specialty" maxlength="200" value="{{ v('specialty', u.specialty if u else '') }}" placeholder="مثلاً: نقاشی رنگ روغن"></div>
+  <button class="btn block">ذخیره</button>
+</form>
+{% if u %}
+{% if classes %}<div class="card"><h3>کلاس‌های این استاد</h3><ul class="list">{% for k in classes %}<li><a href="/office/classes/{{ k.id }}">{{ k.title }}</a> {{ m.class_status(k.status) }}</li>{% endfor %}</ul></div>{% endif %}
+{% if u.id != user.id %}
+<div class="actions">
+  <form class="inline" method="post" action="/admin/users/{{ u.id }}/reset" data-confirm="رمز این کاربر بازنشانی شود؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sec">{{ m.icon('key') }} رمز جدید</button></form>
+  <form class="inline" method="post" action="/admin/users/{{ u.id }}/toggle" data-confirm="وضعیت حساب تغییر کند؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn {{ 'danger' if u.is_active else '' }}">{{ 'غیرفعال کردن حساب' if u.is_active else 'فعال کردن حساب' }}</button></form>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

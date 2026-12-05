@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ویرایش هنرجو' if s else 'ثبت هنرجو' }}{% endblock %}
+{% macro v(name, default='') %}{{ form.get(name) if form.get(name) is not none else default }}{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>{{ 'ویرایش ' ~ s.full_name if s else 'ثبت هنرجوی جدید' }}</h1>
+  <a class="btn sec sm" href="{{ '/office/students/' ~ s.id if s else '/office/students' }}">انصراف</a></div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="row c2">
+    <div class="field"><label>نام *</label><input name="first_name" required maxlength="60" value="{{ v('first_name', s.first_name if s else '') }}"></div>
+    <div class="field"><label>نام خانوادگی *</label><input name="last_name" required maxlength="60" value="{{ v('last_name', s.last_name if s else '') }}"></div>
+  </div>
+  <div class="row c2">
+    <div class="field"><label>موبایل هنرجو *</label><input name="phone" required inputmode="tel" dir="ltr" placeholder="09xxxxxxxxx" value="{{ v('phone', s.phone if s else '') }}"></div>
+    <div class="field"><label>تاریخ تولد</label><input name="birth_date" dir="ltr" inputmode="numeric" placeholder="1390/05/20" value="{{ v('birth_date', s.birth_date|jdate_input if s else '') }}"></div>
+  </div>
+  <div class="row c2">
+    <div class="field"><label>نام ولی (برای هنرجوی زیر ۱۸ سال)</label><input name="guardian_name" maxlength="120" value="{{ v('guardian_name', s.guardian_name if s else '') }}"></div>
+    <div class="field"><label>موبایل ولی</label><input name="guardian_phone" inputmode="tel" dir="ltr" value="{{ v('guardian_phone', s.guardian_phone if s else '') }}"></div>
+  </div>
+  <div class="field"><label>کد ملی</label><input name="national_code" inputmode="numeric" dir="ltr" maxlength="10" value="{{ v('national_code', s.national_code if s else '') }}"></div>
+  <div class="field"><label>آدرس</label><input name="address" maxlength="300" value="{{ v('address', s.address if s else '') }}"></div>
+  <div class="field"><label>یادداشت</label><textarea name="notes" maxlength="2000">{{ v('notes', s.notes if s else '') }}</textarea></div>
+  {% if not s %}<label class="check"><input type="checkbox" name="create_account" value="1" {% if form.get('create_account') or not form %}checked{% endif %}> ساخت حساب ورود برای هنرجو (نام کاربری = موبایل)</label>{% endif %}
+  <button class="btn block" style="margin-top:10px">{{ 'ذخیره تغییرات' if s else 'ثبت هنرجو' }}</button>
+</form>
+{% endblock %}

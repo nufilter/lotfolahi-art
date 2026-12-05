@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}حضور و غیاب{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>حضور و غیاب</h1><div class="sub">{{ klass.title }} · {{ day|jdate_long }}</div></div>
+  <a class="btn sec sm" href="{{ base }}">بازگشت به کلاس</a>
+</div>
+<form method="get" class="search">
+  <input name="date" value="{{ day|jdate_input }}" placeholder="۱۴۰۳/۰۹/۱۵" dir="ltr" inputmode="numeric">
+  <button class="btn sec">{{ m.icon('cal') }} نمایش</button>
+</form>
+{% if not is_class_day %}<div class="alert warning">این روز در برنامه‌ی هفتگی کلاس ({{ klass.weekdays|weekdays }}) نیست. اگر جلسه‌ی جبرانی است ادامه دهید.</div>{% endif %}
+{% if session %}<div class="alert success">حضور و غیاب این جلسه قبلاً ثبت شده است؛ می‌توانید آن را ویرایش کنید.</div>{% endif %}
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input type="hidden" name="date" value="{{ day|jdate_input }}">
+  <div class="field"><label>موضوع جلسه</label><input name="topic" value="{{ session.topic if session else '' }}" maxlength="200" placeholder="مثلاً: سایه‌روشن با زغال"></div>
+  <label class="check"><input type="checkbox" name="canceled" value="1" {% if session and session.status == 'canceled' %}checked{% endif %}> این جلسه برگزار نشد (لغو)</label>
+  {% if roster %}
+  <div class="actions" style="margin:10px 0"><button type="button" class="btn sec sm" data-att-all="present">همه حاضر</button><button type="button" class="btn sec sm" data-att-all="absent">همه غایب</button></div>
+  {% for e in roster %}{% set mk = marks.get(e.student_id) %}{% set cur = mk.status if mk else 'present' %}
+  <div class="att-row">
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px"><b>{{ e.student.full_name }}</b>{{ m.demo(e.student) }}</div>
+    <div class="att">
+      {% for k in ['present','late','absent','excused'] %}
+      <label><input type="radio" name="st_{{ e.student_id }}" value="{{ k }}" {% if cur == k %}checked{% endif %}><span class="{{ k }}">{{ label('attendance', k) }}</span></label>
+      {% endfor %}
+    </div>
+    <input name="note_{{ e.student_id }}" value="{{ mk.note if mk else '' }}" placeholder="یادداشت (اختیاری)" style="margin-top:6px;min-height:38px;padding:6px 10px">
+  </div>
+  {% endfor %}
+  {% else %}{{ m.empty('هنرجوی فعالی در این کلاس ثبت‌نام نشده است.') }}{% endif %}
+  <button class="btn block" style="margin-top:14px">{{ m.icon('check') }} ذخیره حضور و غیاب</button>
+</form>
+{% endblock %}

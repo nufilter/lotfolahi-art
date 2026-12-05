@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}داشبورد استاد{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>سلام، {{ user.full_name }}</h1><div class="sub">{{ today_jalali()|fa }}</div></div></div>
+<div class="card">
+  <div class="card-head"><h2>کلاس‌های امروز</h2></div>
+  <ul class="list">
+  {% for k in today %}
+  <li><div class="avatar">{{ m.icon('clock') }}</div><div class="grow"><div class="t">{{ k.title }}</div><div class="s"><span class="ltr">{{ k.start_time|fa }}{% if k.end_time %}–{{ k.end_time|fa }}{% endif %}</span>{% if k.room %} · {{ k.room }}{% endif %}</div></div>
+    <a class="btn sm" href="/teacher/classes/{{ k.id }}/attendance">{{ m.icon('check') }} حضور و غیاب</a></li>
+  {% else %}<li>{{ m.empty('امروز کلاسی ندارید.') }}</li>{% endfor %}
+  </ul>
+</div>
+<h2 style="margin:16px 0 10px">کلاس‌های جاری من</h2>
+{% for k in classes %}{% set n = k.enrollments|selectattr('status','equalto','active')|list|length %}
+<a class="card" href="/teacher/classes/{{ k.id }}" style="display:block;color:inherit;text-decoration:none">
+  <div class="card-head" style="margin-bottom:2px"><h3>{{ k.title }} {{ m.demo(k) }}</h3><span class="pill">{{ n|fa }} هنرجو</span></div>
+  <small>{{ m.schedule(k) }}</small>
+</a>
+{% else %}<div class="card">{{ m.empty('کلاسی به شما اختصاص داده نشده است.') }}</div>{% endfor %}
+{% if news %}<div class="card"><div class="card-head"><h2>اطلاعیه‌ها</h2><a href="/announcements">همه</a></div>
+<ul class="list">{% for a in news %}<li><div class="grow"><div class="t">{{ a.title }}</div><small>{{ a.created_at|jdate_only }}</small></div></li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

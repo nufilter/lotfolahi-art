@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}ثبت پرداخت{% endblock %}
+{% macro v(name, default='') %}{{ form.get(name) if form.get(name) is not none else default }}{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>ثبت پرداخت</h1><a class="btn sec sm" href="/office/students/{{ e.student_id }}">انصراف</a></div>
+<div class="card flat">
+  <dl class="kv"><dt>هنرجو</dt><dd>{{ e.student.full_name }} {{ m.demo(e) }}</dd><dt>کلاس</dt><dd>{{ e.klass.title }}</dd>
+  <dt>قابل پرداخت</dt><dd>{{ e.payable|money }} تومان</dd><dt>پرداخت‌شده</dt><dd>{{ e.paid|money }} تومان</dd><dt>مانده</dt><dd>{{ m.money(e.balance, true) }}</dd></dl>
+</div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="field"><label>مبلغ (تومان) *</label><input name="amount" required data-money inputmode="numeric" dir="ltr" value="{{ v('amount', e.balance if e.balance > 0 else '') }}" style="font-size:1.2rem;font-weight:800"><div class="hint" data-money-hint></div></div>
+  <div class="row c2">
+    <div class="field"><label>روش پرداخت</label><select name="method">{% for k, vv in STATUS.method.items() if k != 'online' %}<option value="{{ k }}" {% if v('method','cash') == k %}selected{% endif %}>{{ vv }}</option>{% endfor %}</select></div>
+    <div class="field"><label>تاریخ پرداخت</label><input name="paid_at" dir="ltr" inputmode="numeric" value="{{ v('paid_at', today_jalali()) }}"></div>
+  </div>
+  <div class="field"><label>شماره پیگیری / ۴ رقم آخر کارت</label><input name="reference" maxlength="80" dir="ltr" value="{{ v('reference') }}"></div>
+  <div class="field"><label>یادداشت</label><input name="note" maxlength="300" value="{{ v('note') }}"></div>
+  <label class="check"><input type="checkbox" name="allow_over" value="1"> پرداخت بیش از بدهی (پیش‌پرداخت)</label>
+  <button class="btn warm block" style="margin-top:10px">{{ m.icon('check') }} ثبت پرداخت و صدور رسید</button>
+</form>
+{% endblock %}

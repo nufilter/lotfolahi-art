@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}هنرجویان{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>هنرجویان</h1><div class="sub">{{ pg.total|fa }} نفر</div></div><a class="btn warm" href="/office/students/new">{{ m.icon('plus') }} ثبت هنرجو</a></div>
+<form class="search" method="get">
+  <input name="q" value="{{ q }}" placeholder="جستجو: نام، موبایل، کد ملی">
+  <button class="btn sec" aria-label="جستجو">{{ m.icon('search') }}</button>
+</form>
+<div class="tabs">
+  <a href="?q={{ q|urlencode }}" class="{{ 'on' if not status }}">همه</a>
+  <a href="?status=active&q={{ q|urlencode }}" class="{{ 'on' if status == 'active' }}">فعال</a>
+  <a href="?status=inactive&q={{ q|urlencode }}" class="{{ 'on' if status == 'inactive' }}">غیرفعال</a>
+</div>
+<div class="card">
+<ul class="list">
+{% for s in items %}
+  <li><a class="rowlink" href="/office/students/{{ s.id }}"><div class="avatar">{{ s.first_name[:1] }}</div>
+    <div class="grow"><div class="t">{{ s.full_name }} {{ m.demo(s) }}</div><div class="s">{{ s.phone|fa }}{% if s.status == 'inactive' %} · <span class="pill r">غیرفعال</span>{% endif %}</div></div></a></li>
+{% else %}<li>{{ m.empty('هنرجویی پیدا نشد.') }}</li>{% endfor %}
+</ul>
+{{ m.pager(pg, '?q=' ~ (q|urlencode) ~ '&status=' ~ status ~ '&') }}
+</div>
+<a class="fab" href="/office/students/new" aria-label="ثبت هنرجو">{{ m.icon('plus') }}</a>
+{% endblock %}

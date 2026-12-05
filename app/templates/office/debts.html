@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}بدهکاران{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>بدهکاران</h1><div class="sub">{{ items|length|fa }} ثبت‌نام با مانده شهریه</div></div></div>
+<div class="stat r" style="margin-bottom:14px"><div class="v">{{ total|money }} تومان</div><div class="l">جمع مانده شهریه‌ها</div></div>
+<div class="card"><ul class="list">
+{% for e in items %}
+<li><a class="rowlink" href="/office/students/{{ e.student_id }}"><div class="avatar o">{{ e.student.first_name[:1] }}</div>
+  <div class="grow"><div class="t">{{ e.student.full_name }} {{ m.demo(e) }}</div><div class="s">{{ e.klass.title }} · پرداختی {{ e.paid|money }} از {{ e.payable|money }}</div></div></a>
+  <div style="text-align:left">{{ m.money(e.balance, true) }}<div class="actions" style="justify-content:flex-end;margin-top:4px">
+    <a class="btn warm sm" href="/office/enrollments/{{ e.id }}/pay">پرداخت</a>
+    <form class="inline" method="post" action="/office/enrollments/{{ e.id }}/remind"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sec sm" aria-label="یادآوری پیامکی">{{ m.icon('sms') }}</button></form></div></div></li>
+{% else %}<li>{{ m.empty('هیچ بدهی معوقی وجود ندارد.') }}</li>{% endfor %}
+</ul></div>
+{% endblock %}

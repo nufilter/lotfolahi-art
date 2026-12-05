@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}کلاس‌های من{% endblock %}
+{% block content %}
+<div class="page-head"><h1>کلاس‌های من</h1></div>
+{% for e in ens %}
+<a class="card" href="/student/classes/{{ e.class_id }}" style="display:block;color:inherit;text-decoration:none">
+  <div class="card-head" style="margin-bottom:2px"><h3>{{ e.klass.title }}</h3>{{ m.enroll_status(e.status) }}</div>
+  <small>{{ m.schedule(e.klass) }}{% if e.klass.room %} · {{ e.klass.room }}{% endif %}</small><br>
+  <small>استاد: {{ e.klass.teacher.full_name if e.klass.teacher else '—' }} · شروع {{ e.klass.start_date|jdate_only }}</small>
+</a>
+{% else %}<div class="card">{{ m.empty('هنوز در کلاسی ثبت‌نام نشده‌اید.') }}</div>{% endfor %}
+{% endblock %}

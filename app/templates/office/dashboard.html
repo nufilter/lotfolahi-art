@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}داشبورد{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>سلام، {{ user.full_name }}</h1><div class="sub">{{ today_jalali()|fa }} · پنل دفتر آموزشگاه</div></div></div>
+{% include "office/_dash_body.html" %}
+{% endblock %}

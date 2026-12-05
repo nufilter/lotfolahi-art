@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}نتیجه پرداخت{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;max-width:460px;margin:30px auto">
+  <div style="font-size:3rem">{{ '✅' if ok else '⚠️' }}</div>
+  <h1>{{ 'پرداخت موفق' if ok else 'پرداخت انجام نشد' }}</h1>
+  <p class="muted" style="margin:10px 0 18px">{{ message }}</p>
+  {% if not ok %}<p class="muted" style="font-size:.82rem">اگر مبلغی از حساب شما کسر شده، طی ۷۲ ساعت توسط بانک برگشت داده می‌شود.</p>{% endif %}
+  <a class="btn" href="{{ '/student/payments' if user else '/login' }}">بازگشت</a>
+</div>
+{% endblock %}

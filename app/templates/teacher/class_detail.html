@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ k.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ k.title }} {{ m.demo(k) }}</h1><div class="sub">{{ m.schedule(k) }}{% if k.room %} · {{ k.room }}{% endif %}</div></div>
+  <a class="btn" href="/teacher/classes/{{ k.id }}/attendance">{{ m.icon('check') }} حضور و غیاب امروز</a>
+</div>
+<div class="card">
+  <h2 style="margin-bottom:8px">هنرجویان ({{ roster|length|fa }})</h2>
+  <ul class="list">{% for e in roster %}
+  <li><div class="avatar">{{ e.student.first_name[:1] }}</div><div class="grow"><div class="t">{{ e.student.full_name }}</div><div class="s">{{ m.att_badges(att.get(e.student_id, {})) }}</div></div>
+    <a class="btn sec sm" href="tel:{{ e.student.phone }}" aria-label="تماس">☎</a></li>
+  {% else %}<li>{{ m.empty('هنوز هنرجویی ثبت‌نام نکرده است.') }}</li>{% endfor %}</ul>
+</div>
+<div class="card">
+  <h2 style="margin-bottom:8px">جلسات ثبت‌شده</h2>
+  <ul class="list">{% for se in sessions %}<li><a class="rowlink" href="/teacher/classes/{{ k.id }}/attendance?date={{ se.date|jdate_input }}"><div class="avatar">{{ m.icon('cal') }}</div><div class="grow"><div class="t">{{ se.date|jdate_long }}</div><div class="s">{{ se.topic or '—' }}</div></div></a>{% if se.status == 'canceled' %}<span class="pill r">لغو</span>{% endif %}</li>
+  {% else %}<li>{{ m.empty('هنوز جلسه‌ای ثبت نشده است.') }}</li>{% endfor %}</ul>
+</div>
+<div class="card" id="evals">
+  <h2 style="margin-bottom:8px">ارزشیابی</h2>
+  {% if roster %}
+  <form method="post" action="/teacher/classes/{{ k.id }}/evaluations">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="row c2">
+      <div class="field"><label>هنرجو</label><select name="student_id" required>{% for e in roster %}<option value="{{ e.student_id }}">{{ e.student.full_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>نمره (از ۲۰، اختیاری)</label><input name="score" inputmode="numeric" dir="ltr"></div>
+    </div>
+    <div class="field"><label>عنوان (مثلاً نام تمرین)</label><input name="title" maxlength="120"></div>
+    <div class="field"><label>توضیح برای هنرجو</label><textarea name="comment" maxlength="2000"></textarea></div>
+    <button class="btn">ثبت ارزشیابی</button>
+  </form>
+  {% endif %}
+  <ul class="list" style="margin-top:10px">{% for ev in evals %}<li><div class="grow"><div class="t">{{ ev.student.full_name }}{% if ev.title %} · {{ ev.title }}{% endif %}</div><div class="s">{{ ev.comment }}</div><small>{{ ev.created_at|jdate_only }}</small></div>{% if ev.score is not none %}<span class="pill">{{ ev.score|fa }}/۲۰</span>{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endblock %}

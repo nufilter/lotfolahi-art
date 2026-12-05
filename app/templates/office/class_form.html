@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ویرایش کلاس' if k else 'کلاس جدید' }}{% endblock %}
+{% macro v(name, default='') %}{{ form.get(name) if form.get(name) is not none else default }}{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>{{ 'ویرایش کلاس' if k else 'کلاس جدید' }}</h1><a class="btn sec sm" href="{{ '/office/classes/' ~ k.id if k else '/office/classes' }}">انصراف</a></div>
+{% if not courses %}<div class="alert warning">ابتدا باید دست‌کم یک درس تعریف کنید. <a href="/office/courses/new">تعریف درس</a></div>{% endif %}
+{% set sel_days = (form.getlist('weekdays') if form and form.getlist is defined else ((k.weekdays or '').split(',') if k else [])) %}
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="row c2">
+    <div class="field"><label>درس *</label><select name="course_id" required>{% for c in courses %}<option value="{{ c.id }}" {% if (v('course_id', k.course_id if k else '')|string) == (c.id|string) %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select></div>
+    <div class="field"><label>استاد</label><select name="teacher_id"><option value="">— بعداً تعیین می‌شود —</option>{% for t in teachers %}<option value="{{ t.id }}" {% if (v('teacher_id', k.teacher_id if k else '')|string) == (t.id|string) %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select>
+      {% if not teachers %}<div class="hint">هنوز استادی تعریف نشده است{% if user.role == 'admin' %} — <a href="/admin/users/new?role=teacher">تعریف استاد</a>{% endif %}.</div>{% endif %}</div>
+  </div>
+  <div class="field"><label>عنوان کلاس (خالی = عنوان درس)</label><input name="title" maxlength="160" value="{{ v('title', k.title if k else '') }}" placeholder="مثلاً: رنگ روغن — گروه عصر"></div>
+  <div class="field"><label>روزهای کلاس</label>
+    <div class="days">{% for d in WEEKDAYS %}<label><input type="checkbox" name="weekdays" value="{{ loop.index0 }}" {% if (loop.index0|string) in sel_days %}checked{% endif %}><span>{{ d }}</span></label>{% endfor %}</div></div>
+  <div class="row c2">
+    <div class="field"><label>ساعت شروع</label><input name="start_time" type="time" dir="ltr" value="{{ v('start_time', k.start_time if k else '') }}"></div>
+    <div class="field"><label>ساعت پایان</label><input name="end_time" type="time" dir="ltr" value="{{ v('end_time', k.end_time if k else '') }}"></div>
+  </div>
+  <div class="row c2">
+    <div class="field"><label>تاریخ شروع</label><input name="start_date" dir="ltr" inputmode="numeric" placeholder="1403/09/15" value="{{ v('start_date', k.start_date|jdate_input if k else '') }}"></div>
+    <div class="field"><label>تاریخ پایان</label><input name="end_date" dir="ltr" inputmode="numeric" placeholder="1403/11/15" value="{{ v('end_date', k.end_date|jdate_input if k else '') }}"></div>
+  </div>
+  <div class="row c3">
+    <div class="field"><label>شهریه (خالی = شهریه درس)</label><input name="fee" data-money inputmode="numeric" dir="ltr" value="{{ v('fee', k.fee if k else '') }}"><div class="hint" data-money-hint></div></div>
+    <div class="field"><label>ظرفیت</label><input name="capacity" inputmode="numeric" dir="ltr" value="{{ v('capacity', k.capacity if k else 10) }}"></div>
+    <div class="field"><label>تعداد جلسات</label><input name="sessions_count" inputmode="numeric" dir="ltr" value="{{ v('sessions_count', k.sessions_count if k else '') }}"></div>
+  </div>
+  <div class="row c2">
+    <div class="field"><label>محل / اتاق</label><input name="room" maxlength="60" value="{{ v('room', k.room if k else '') }}"></div>
+    <div class="field"><label>وضعیت</label><select name="status">{% for kk, vv in STATUS['class'].items() %}<option value="{{ kk }}" {% if v('status', k.status if k else 'open') == kk %}selected{% endif %}>{{ vv }}</option>{% endfor %}</select></div>
+  </div>
+  <button class="btn block">ذخیره</button>
+</form>
+{% endblock %}

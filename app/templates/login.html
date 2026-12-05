@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E4A23">
+<meta name="robots" content="noindex">
+<title>ورود | {{ brand.short }}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/static/img/icon-180.png">
+<link rel="stylesheet" href="/static/css/app.css?v=1">
+</head>
+<body class="auth">
+<div class="auth-box">
+  <div class="auth-brand">
+    <img src="/static/img/logo-sm.png" alt="">
+    <div class="k">آموزشگاه هنرهای تجسمی</div>
+    <h1>{{ brand.name|replace('آموزشگاه هنرهای تجسمی','')|trim }}</h1>
+  </div>
+  <div class="auth-card">
+    {% for f in flashes %}<div class="alert {{ f.k }}">{{ f.m }}</div>{% endfor %}
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" autocomplete="on">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="u">نام کاربری یا شماره موبایل</label>
+        <input id="u" name="username" value="{{ username|default('') }}" inputmode="text" autocapitalize="off" autocorrect="off" dir="ltr" required autofocus>
+      </div>
+      <div class="field">
+        <label for="p">رمز عبور</label>
+        <div class="pw-wrap">
+          <input id="p" type="password" name="password" dir="ltr" required autocomplete="current-password">
+          <button type="button" class="iconbtn" data-toggle-pw="p" aria-label="نمایش رمز"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+      </div>
+      <button class="btn block" type="submit">ورود به سامانه</button>
+    </form>
+    <p class="muted" style="font-size:.8rem;margin-top:12px;text-align:center">رمز خود را فراموش کرده‌اید؟ با دفتر آموزشگاه تماس بگیرید:
+      <a href="tel:{{ brand.phone }}" class="ltr">{{ brand.phone|fa }}</a></p>
+  </div>
+  <div class="auth-foot">«{{ brand.slogan }}»<br>{{ brand.address }} · <a href="https://instagram.com/{{ brand.instagram }}" class="ltr" rel="noopener">@{{ brand.instagram }}</a></div>
+</div>
+<script src="/static/js/app.js?v=1" defer></script>
+</body>
+</html>

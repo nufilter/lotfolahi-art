@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}داده آزمایشی{% endblock %}
+{% block content %}
+<div class="page-head"><h1>داده آزمایشی</h1></div>
+<div class="card">
+  <p>داده‌ی آزمایشی برای آشنایی با سامانه است. همه‌ی موارد آزمایشی در نام خود «(آزمایشی)» دارند، با برچسب راه‌راه زرد نمایش داده می‌شوند، رسیدهایشان مُهر «فاقد اعتبار» دارد و با یک دکمه پاک می‌شوند. اطلاعات واقعی شما دست نمی‌خورد.</p>
+  <dl class="kv" style="margin:10px 0"><dt>هنرجوی آزمایشی</dt><dd>{{ counts.students|fa }}</dd><dt>کلاس آزمایشی</dt><dd>{{ counts.classes|fa }}</dd><dt>حساب آزمایشی</dt><dd>{{ counts.users|fa }}</dd><dt>پرداخت آزمایشی</dt><dd>{{ counts.payments|fa }}</dd></dl>
+  {% if not has %}
+  <form method="post" action="/admin/demo/seed"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn">{{ m.icon('flask') }} ساخت داده آزمایشی</button></form>
+  {% else %}
+  <form method="post" action="/admin/demo/purge" data-confirm="همه داده‌های آزمایشی برای همیشه پاک شوند؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="field"><label>برای تأیید، کلمه‌ی «حذف» را بنویسید</label><input name="confirm" required></div>
+    <button class="btn danger">پاک کردن همه داده‌های آزمایشی</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

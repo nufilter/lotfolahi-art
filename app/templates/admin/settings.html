@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}اطلاعات آموزشگاه{% endblock %}
+{% block content %}
+<div class="page-head"><h1>اطلاعات آموزشگاه</h1></div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  {% for k, lbl in keys %}<div class="field"><label>{{ lbl }}</label><input name="{{ k }}" value="{{ brand[k] }}" required maxlength="300" {% if k in ('phone','instagram','name_en') %}dir="ltr"{% endif %}></div>{% endfor %}
+  <button class="btn block">ذخیره</button>
+</form>
+<div class="card flat"><h3>محیط اجرا</h3><dl class="kv"><dt>آدرس سامانه</dt><dd class="ltr">{{ cfg.BASE_URL }}</dd><dt>حالت</dt><dd>{{ 'توسعه (آزمایشی)' if cfg.is_dev else 'عملیاتی' }}</dd></dl>
+<p class="muted" style="font-size:.8rem">تنظیمات فنی (آدرس، پیامک، درگاه) در فایل ‎/opt/artschool/.env روی سرور قرار دارند.</p></div>
+{% endblock %}

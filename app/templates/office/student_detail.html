@@ -1,0 +1,94 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ s.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div style="display:flex;align-items:center;gap:12px"><div class="avatar" style="width:52px;height:52px;font-size:1.2rem">{{ s.first_name[:1] }}</div>
+    <div><h1>{{ s.full_name }} {{ m.demo(s) }}</h1><div class="sub">{{ label('student', s.status) }} · ثبت: {{ s.created_at|jdate_only }}</div></div></div>
+  <a class="btn sec sm" href="/office/students/{{ s.id }}/edit">ویرایش</a>
+</div>
+<div class="stats">
+  <div class="stat"><div class="v">{{ ens|selectattr('status','equalto','active')|list|length|fa }}</div><div class="l">کلاس فعال</div></div>
+  <div class="stat {{ 'r' if total_balance > 0 else '' }}"><div class="v">{{ total_balance|money }}</div><div class="l">مانده بدهی (تومان)</div></div>
+</div>
+<div class="card">
+  <dl class="kv">
+    <dt>موبایل</dt><dd><a href="tel:{{ s.phone }}">{{ s.phone|fa }}</a></dd>
+    {% if s.guardian_name or s.guardian_phone %}<dt>ولی</dt><dd>{{ s.guardian_name }} {% if s.guardian_phone %}<a href="tel:{{ s.guardian_phone }}">{{ s.guardian_phone|fa }}</a>{% endif %}</dd>{% endif %}
+    {% if s.birth_date %}<dt>تاریخ تولد</dt><dd>{{ s.birth_date|jdate_only }}</dd>{% endif %}
+    {% if s.national_code %}<dt>کد ملی</dt><dd>{{ s.national_code|fa }}</dd>{% endif %}
+    {% if s.address %}<dt>آدرس</dt><dd>{{ s.address }}</dd>{% endif %}
+    {% if s.notes %}<dt>یادداشت</dt><dd style="white-space:pre-line">{{ s.notes }}</dd>{% endif %}
+    <dt>حساب ورود</dt><dd>{% if s.user %}<span class="ltr">{{ s.user.username }}</span> {% if s.user.must_change_password %}<span class="pill y">هنوز وارد نشده</span>{% endif %}{% else %}<span class="muted">ندارد</span>{% endif %}</dd>
+  </dl>
+  <form method="post" action="/office/students/{{ s.id }}/account" style="margin-top:12px" data-confirm="{{ 'رمز فعلی هنرجو باطل و رمز جدید ساخته می‌شود. ادامه می‌دهید؟' if s.user else 'حساب ورود ساخته شود؟' }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label class="check"><input type="checkbox" name="send_sms" value="1"> ارسال اطلاعات ورود با پیامک</label>
+    <button class="btn sec sm">{{ m.icon('key') }} {{ 'ساخت رمز جدید' if s.user else 'ساخت حساب ورود' }}</button>
+  </form>
+</div>
+
+<h2 style="margin:18px 0 10px">کلاس‌ها و شهریه</h2>
+{% for e in ens %}
+<div class="card">
+  <div class="card-head"><div><h3><a href="/office/classes/{{ e.class_id }}">{{ e.klass.title }}</a></h3><small>{{ m.schedule(e.klass) }}</small></div>{{ m.enroll_status(e.status) }}</div>
+  <dl class="kv">
+    <dt>شهریه</dt><dd>{{ e.fee|money }}{% if e.discount %} − تخفیف {{ e.discount|money }}{% endif %} تومان</dd>
+    <dt>پرداختی</dt><dd>{{ e.paid|money }} تومان</dd>
+    <dt>مانده</dt><dd>{{ m.money(e.balance, true) }}</dd>
+    <dt>حضور</dt><dd>{{ m.att_badges(att.get(e.class_id, {})) }}</dd>
+  </dl>
+  {% if e.payments %}
+  <div class="table-wrap" style="margin-top:10px"><table><tr><th>تاریخ</th><th>مبلغ</th><th>روش</th><th></th></tr>
+  {% for p in e.payments|sort(attribute='paid_at', reverse=true) %}
+  <tr><td>{{ p.paid_at|jdate_only }}</td><td>{{ p.amount|money }}</td><td>{{ label('method', p.method) }}</td>
+    <td style="white-space:nowrap"><a class="btn sec sm" href="/office/payments/{{ p.id }}/receipt">رسید</a>
+    {% if user.role == 'admin' and p.method != 'online' %}<form class="inline" method="post" action="/office/payments/{{ p.id }}/delete" data-confirm="این پرداخت حذف شود؟ این کار در گزارش فعالیت ثبت می‌شود."><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger sm">حذف</button></form>{% endif %}</td></tr>
+  {% endfor %}</table></div>
+  {% endif %}
+  <div class="actions" style="margin-top:12px">
+    {% if e.balance > 0 %}<a class="btn warm sm" href="/office/enrollments/{{ e.id }}/pay">{{ m.icon('wallet') }} ثبت پرداخت</a>
+    <form class="inline" method="post" action="/office/enrollments/{{ e.id }}/remind"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="back" value="/office/students/{{ s.id }}"><button class="btn sec sm">{{ m.icon('sms') }} یادآوری پیامکی</button></form>{% endif %}
+  </div>
+  <details style="margin-top:12px"><summary>ویرایش ثبت‌نام / تخفیف / انصراف</summary>
+    <form method="post" action="/office/enrollments/{{ e.id }}/update" style="margin-top:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <div class="row c3">
+        <div class="field"><label>شهریه</label><input name="fee" data-money inputmode="numeric" dir="ltr" value="{{ e.fee }}"></div>
+        <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr" value="{{ e.discount }}"></div>
+        <div class="field"><label>وضعیت</label><select name="status">{% for k, v in STATUS.enroll.items() %}<option value="{{ k }}" {% if e.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="field"><label>یادداشت</label><input name="note" value="{{ e.note }}" maxlength="300"></div>
+      <button class="btn sec sm">ذخیره</button>
+    </form>
+  </details>
+</div>
+{% else %}<div class="card">{{ m.empty('هنوز در کلاسی ثبت‌نام نشده است.') }}</div>{% endfor %}
+
+{% if s.status == 'active' %}
+<div class="card">
+  <h2 style="margin-bottom:10px">ثبت‌نام در کلاس</h2>
+  {% if open_classes %}
+  <form method="post" action="/office/enroll">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="student_id" value="{{ s.id }}"><input type="hidden" name="back" value="/office/students/{{ s.id }}">
+    <div class="field"><label>کلاس</label><select name="class_id" required>{% for k in open_classes %}<option value="{{ k.id }}">{{ k.title }} — {{ k.fee|money }} تومان</option>{% endfor %}</select></div>
+    <div class="row c2">
+      <div class="field"><label>شهریه (خالی = شهریه کلاس)</label><input name="fee" data-money inputmode="numeric" dir="ltr"></div>
+      <div class="field"><label>تخفیف</label><input name="discount" data-money inputmode="numeric" dir="ltr"></div>
+    </div>
+    <button class="btn">ثبت‌نام</button>
+  </form>
+  {% else %}<p class="muted">کلاس باز دیگری برای ثبت‌نام وجود ندارد. <a href="/office/classes/new">ساخت کلاس</a></p>{% endif %}
+</div>
+{% endif %}
+
+{% if evals %}
+<div class="card"><h2 style="margin-bottom:8px">ارزشیابی‌ها</h2>
+<ul class="list">{% for ev in evals %}<li><div class="grow"><div class="t">{{ ev.klass.title }}{% if ev.title %} · {{ ev.title }}{% endif %}</div><div class="s">{{ ev.comment }}</div><small>{{ ev.created_at|jdate_only }}</small></div>{% if ev.score is not none %}<span class="pill">{{ ev.score|fa }} از ۲۰</span>{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="actions" style="margin-top:8px">
+  <form class="inline" method="post" action="/office/students/{{ s.id }}/status" data-confirm="وضعیت هنرجو تغییر کند؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn sec sm">{{ 'غیرفعال کردن' if s.status == 'active' else 'فعال کردن' }}</button></form>
+  {% if user.role == 'admin' %}<form class="inline" method="post" action="/office/students/{{ s.id }}/delete" data-confirm="هنرجو و همه سوابق آموزشی‌اش برای همیشه حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn danger sm">حذف هنرجو</button></form>{% endif %}
+</div>
+{% endblock %}

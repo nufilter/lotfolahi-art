@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}کلاس‌های من{% endblock %}
+{% block content %}
+<div class="page-head"><h1>کلاس‌های من</h1></div>
+{% for k in classes %}{% set n = k.enrollments|selectattr('status','equalto','active')|list|length %}
+<a class="card" href="/teacher/classes/{{ k.id }}" style="display:block;color:inherit;text-decoration:none">
+  <div class="card-head" style="margin-bottom:2px"><h3>{{ k.title }} {{ m.demo(k) }}</h3>{{ m.class_status(k.status) }}</div>
+  <small>{{ m.schedule(k) }} · {{ n|fa }} هنرجو</small>
+</a>
+{% else %}<div class="card">{{ m.empty('کلاسی به شما اختصاص داده نشده است.') }}</div>{% endfor %}
+{% endblock %}
