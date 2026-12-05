@@ -4,7 +4,12 @@
 #   bash <(curl -fsSL https://raw.githubusercontent.com/nufilter/lotfolahi-art/main/install.sh)
 set -euo pipefail
 
-REPO="${ART_REPO:-https://github.com/nufilter/lotfolahi-art.git}"
+# برای مخزن خصوصی: قبل از دستور نصب بنویسید  export GH_TOKEN=توکن_گیت‌هاب
+if [ -n "${GH_TOKEN:-}" ]; then
+  REPO="${ART_REPO:-https://x-access-token:${GH_TOKEN}@github.com/nufilter/lotfolahi-art.git}"
+else
+  REPO="${ART_REPO:-https://github.com/nufilter/lotfolahi-art.git}"
+fi
 BRANCH="${ART_BRANCH:-main}"
 DIR="/opt/artschool"
 SVC="artschool"
@@ -22,14 +27,23 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq python3 python3-venv python3-pip git sqlite3 curl ca-certificates >/dev/null
 
-if [ -d "$DIR/.git" ]; then
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
+if [ -f "$SELF_DIR/app/main.py" ] && [ "$SELF_DIR" != "$DIR" ]; then
+  g "▶ نصب از پوشه‌ی محلی $SELF_DIR …"
+  mkdir -p "$DIR"
+  tar -C "$SELF_DIR" --exclude=./venv --exclude=./data --exclude=./backups --exclude=./.env -cf - . | tar -C "$DIR" -xf -
+elif [ -d "$DIR/.git" ]; then
   g "▶ به‌روزرسانی کد…"
-  git -C "$DIR" fetch -q origin "$BRANCH"
+  if [ -n "${GH_TOKEN:-}" ]; then git -C "$DIR" remote set-url origin "$REPO"; fi
+  git -C "$DIR" fetch -q origin "$BRANCH" || { r "دریافت کد ناموفق بود (برای مخزن خصوصی: GH_TOKEN=… artschool update)"; exit 1; }
   git -C "$DIR" reset -q --hard "origin/$BRANCH"
+  if [ -n "${GH_TOKEN:-}" ]; then git -C "$DIR" remote set-url origin "${REPO/x-access-token:${GH_TOKEN}@/}"; fi
+elif [ -f "$DIR/app/main.py" ]; then
+  y "▶ کد موجود در $DIR استفاده می‌شود (برای نسخه‌ی جدید، فایل نصب جدید را اجرا کنید)."
 else
-  FRESH=1
   g "▶ دریافت کد…"
   git clone -q -b "$BRANCH" "$REPO" "$DIR"
+  git -C "$DIR" remote set-url origin "${REPO/x-access-token:${GH_TOKEN:-}@/}"
 fi
 cd "$DIR"
 
@@ -101,7 +115,7 @@ cat > /usr/local/bin/artschool <<'EOF'
 #!/usr/bin/env bash
 DIR=/opt/artschool
 case "${1:-help}" in
-  update)  bash <(curl -fsSL https://raw.githubusercontent.com/nufilter/lotfolahi-art/main/install.sh) ;;
+  update)  bash "$DIR/install.sh" ;;
   restart) systemctl restart artschool && echo "✓ ری‌استارت شد" ;;
   status)  systemctl --no-pager status artschool ;;
   logs)    journalctl -u artschool -n 200 --no-pager ;;

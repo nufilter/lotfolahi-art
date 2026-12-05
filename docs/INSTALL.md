@@ -22,6 +22,19 @@
 bash <(curl -fsSL https://raw.githubusercontent.com/nufilter/lotfolahi-art/main/install.sh)
 ```
 
+**اگر مخزن خصوصی است** (یک توکن GitHub با دسترسی خواندن مخزن لازم است):
+
+```bash
+export GH_TOKEN=توکن_شما
+bash <(curl -fsSL -H "Authorization: token $GH_TOKEN" https://raw.githubusercontent.com/nufilter/lotfolahi-art/main/install.sh)
+```
+
+**نصب از فایل zip** (بدون GitHub): فایل را روی سرور آپلود کنید و:
+
+```bash
+cd /root && unzip -o lotfolahi-art.zip && bash lotfolahi-art/install.sh
+```
+
 نصب‌کننده این‌ها را می‌پرسد:
 
 1. **دامنه** — اگر خالی بگذارید، سامانه روی `http://IP:8000` بالا می‌آید (فقط برای تست؛ برای استفاده‌ی واقعی دامنه و HTTPS لازم است).
@@ -37,7 +50,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/nufilter/lotfolahi-art/main/
 artschool update
 ```
 
-کد جدید دریافت و سرویس ری‌استارت می‌شود؛ `.env` و پایگاه داده دست نمی‌خورند.
+(برای مخزن خصوصی: `GH_TOKEN=توکن artschool update` — برای نصب از zip: zip جدید را مثل بالا اجرا کنید.) کد جدید دریافت و سرویس ری‌استارت می‌شود؛ `.env` و پایگاه داده دست نمی‌خورند.
 
 ## دستورهای مدیریتی
 
