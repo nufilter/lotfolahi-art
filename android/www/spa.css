@@ -1,0 +1,27 @@
+/* افزوده‌های اپ (روی app.css پنل وب) */
+html,body{overscroll-behavior-y:none}
+body{-webkit-user-select:none;user-select:none}
+input,textarea,.rec-text,p,dd{-webkit-user-select:text;user-select:text}
+.topbar{gap:6px}
+.topbar .t b{font-size:1rem}
+@media (min-width:900px){body.has-nav{padding-right:0}.bottomnav{display:flex}main{padding-bottom:calc(var(--nav-h) + 30px)}.topbar{display:flex}}
+body.auth .topbar,body.auth .bottomnav{display:none}
+body.auth{background:var(--bar);background-image:var(--bg-art)}
+body.auth main{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-box{width:100%;max-width:400px}
+a.stat{text-decoration:none;color:inherit;display:block}
+a.alert{text-decoration:none}
+.loader{display:flex;justify-content:center;gap:8px;padding:60px 0}
+.loader i{width:10px;height:10px;border-radius:50%;background:var(--green-3);animation:ld 1s infinite ease-in-out}
+.loader i:nth-child(2){animation-delay:.15s}.loader i:nth-child(3){animation-delay:.3s}
+@keyframes ld{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:14px;font-weight:600;font-size:.9rem;z-index:60;opacity:0;transform:translateY(10px);transition:all .2s;pointer-events:none;text-align:center}
+.toast.on{opacity:1;transform:none}
+.toast.err{background:var(--err);color:#fff}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;display:none;align-items:center;justify-content:center;padding:20px}
+.dlg.on{display:flex}
+.dlg-box{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px;width:100%;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.dlg-box p{margin:0 0 14px;font-weight:600}
+.tile .ic{font-size:1.2rem}
+.money.pos{color:var(--ok)}
+.ledger-list .avatar{width:34px;height:34px;font-weight:900}

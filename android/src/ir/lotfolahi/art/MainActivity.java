@@ -1,5 +1,6 @@
 package ir.lotfolahi.art;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -7,13 +8,18 @@ import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.view.Gravity;
@@ -23,7 +29,10 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
+import android.telephony.SmsManager;
 import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -36,6 +45,14 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * اپ اندروید آموزشگاه هنرهای تجسمی مهدیه لطف‌اللهی.
@@ -51,12 +68,31 @@ public class MainActivity extends Activity {
     private ProgressBar progress;
     private LinearLayout errorView;
     private String appHost;
+    private static final String LOCAL_HOST = "app.lotfolahi.local";
+    private static final int REQ_SMS = 41;
+    private static final int REQ_FILE = 42;
+    private String pendingSms;
+    private ValueCallback<Uri[]> fileCallback;
+    private static final Map<String, String> MIME = new HashMap<String, String>();
+
+    static {
+        MIME.put("html", "text/html");
+        MIME.put("js", "application/javascript");
+        MIME.put("css", "text/css");
+        MIME.put("png", "image/png");
+        MIME.put("jpg", "image/jpeg");
+        MIME.put("svg", "image/svg+xml");
+        MIME.put("woff2", "font/woff2");
+        MIME.put("json", "application/json");
+        MIME.put("ico", "image/x-icon");
+        MIME.put("txt", "text/plain");
+    }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        appHost = Uri.parse(Config.APP_URL).getHost();
+        appHost = LOCAL_HOST;
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(CREAM);
@@ -116,6 +152,27 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (!LOCAL_HOST.equals(u.getHost())) return null;
+                String path = u.getPath();
+                if (path == null || path.equals("/") || path.isEmpty()) path = "/index.html";
+                if (path.contains("..")) return null;
+                try {
+                    InputStream in = getAssets().open("www" + path);
+                    String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase();
+                    String mime = MIME.containsKey(ext) ? MIME.get(ext) : "application/octet-stream";
+                    WebResourceResponse r = new WebResourceResponse(mime, "UTF-8", in);
+                    Map<String, String> h = new HashMap<String, String>();
+                    h.put("Cache-Control", "no-cache");
+                    r.setResponseHeaders(h);
+                    return r;
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 progress.setVisibility(View.GONE);
                 CookieManager.getInstance().flush();
@@ -138,6 +195,23 @@ public class MainActivity extends Activity {
             public void onProgressChanged(WebView view, int newProgress) {
                 progress.setVisibility(newProgress < 100 ? View.VISIBLE : View.GONE);
                 progress.setProgress(newProgress);
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "انتخاب عکس رسید"), REQ_FILE);
+                } catch (ActivityNotFoundException e) {
+                    fileCallback = null;
+                    toast("برنامه‌ای برای انتخاب عکس پیدا نشد.");
+                    return false;
+                }
+                return true;
             }
 
             @Override
@@ -179,8 +253,95 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
-            web.loadUrl(Config.APP_URL);
+            web.loadUrl(Config.APP_ORIGIN + "/index.html");
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE && fileCallback != null) {
+            Uri[] res = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) res = new Uri[]{data.getData()};
+            fileCallback.onReceiveValue(res);
+            fileCallback = null;
+        }
+    }
+
+    // ---------------- پیامک از سیم‌کارت گوشی ----------------
+    private void smsStart(String json) {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            pendingSms = json;
+            requestPermissions(new String[]{Manifest.permission.SEND_SMS}, REQ_SMS);
+            return;
+        }
+        smsSend(json);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQ_SMS || pendingSms == null) return;
+        String json = pendingSms;
+        pendingSms = null;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) smsSend(json);
+        else smsOpenApp(json);
+    }
+
+    /** اگر اجازه‌ی پیامک داده نشد: برنامه‌ی پیامک گوشی با گیرنده‌ها و متن باز می‌شود. */
+    private void smsOpenApp(String json) {
+        try {
+            JSONArray a = new JSONArray(json);
+            StringBuilder nums = new StringBuilder();
+            String body = "";
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                if (nums.length() > 0) nums.append(';');
+                nums.append(o.optString("phone"));
+                if (i == 0) body = o.optString("text");
+            }
+            Intent it = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + nums));
+            it.putExtra("sms_body", body);
+            startActivity(it);
+            smsResult("{\"mode\":\"app\"}");
+        } catch (Exception e) {
+            smsResult("{\"error\":\"برنامه‌ی پیامک گوشی باز نشد.\"}");
+        }
+    }
+
+    private void smsSend(final String json) {
+        new Thread(new Runnable() {
+            public void run() {
+                int sent = 0, failed = 0;
+                try {
+                    JSONArray a = new JSONArray(json);
+                    @SuppressWarnings("deprecation")
+                    SmsManager sm = SmsManager.getDefault();
+                    for (int i = 0; i < a.length(); i++) {
+                        JSONObject o = a.getJSONObject(i);
+                        try {
+                            ArrayList<String> parts = sm.divideMessage(o.optString("text"));
+                            sm.sendMultipartTextMessage(o.optString("phone"), null, parts, null, null);
+                            sent++;
+                        } catch (Exception e) {
+                            failed++;
+                        }
+                        try { Thread.sleep(350); } catch (InterruptedException ignored) { }
+                    }
+                } catch (Exception e) {
+                    failed++;
+                }
+                smsResult("{\"mode\":\"sim\",\"sent\":" + sent + ",\"failed\":" + failed + "}");
+            }
+        }).start();
+    }
+
+    private void smsResult(final String json) {
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            public void run() {
+                web.evaluateJavascript("window.__smsResult && window.__smsResult('" + json.replace("'", "\\'") + "')", null);
+            }
+        });
     }
 
     /** true = بیرون از اپ باز شود */
@@ -189,7 +350,7 @@ public class MainActivity extends Activity {
         String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
         String host = u.getHost() == null ? "" : u.getHost().toLowerCase();
         if (scheme.equals("http") || scheme.equals("https")) {
-            boolean inApp = host.equals(appHost) || host.endsWith("zarinpal.com");
+            boolean inApp = host.equals(LOCAL_HOST) || host.endsWith("zarinpal.com");
             if (inApp) return false;
             openExternal(u);
             return true;
@@ -208,6 +369,10 @@ public class MainActivity extends Activity {
         }
         openExternal(u); // tel:, mailto:, sms:, ...
         return true;
+    }
+
+    private void openExternalUri(Uri u) {
+        openExternal(u);
     }
 
     private void openExternal(Uri u) {
@@ -250,7 +415,7 @@ public class MainActivity extends Activity {
         errorView.setVisibility(View.GONE);
         web.setVisibility(View.VISIBLE);
         String cur = web.getUrl();
-        if (cur == null || cur.startsWith("about:") || cur.startsWith("data:")) web.loadUrl(Config.APP_URL);
+        if (cur == null || cur.startsWith("about:") || cur.startsWith("data:")) web.loadUrl(Config.APP_ORIGIN + "/index.html");
         else web.reload();
     }
 
@@ -290,6 +455,30 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public void sendSms(final String json) {
+            runOnUiThread(new Runnable() {
+                public void run() { smsStart(json); }
+            });
+        }
+
+        @JavascriptInterface
+        public void openExternal(final String url) {
+            runOnUiThread(new Runnable() {
+                public void run() { openExternalUri(Uri.parse(url)); }
+            });
+        }
+
+        @JavascriptInterface
+        public void copy(final String text) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(ClipData.newPlainText("text", text));
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setBarColor(final String hex) {
             runOnUiThread(new Runnable() {

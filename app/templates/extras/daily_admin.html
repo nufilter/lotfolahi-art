@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}گزارش‌های روزانه{% endblock %}
+{% block content %}
+<div class="card cal-head" style="padding:8px 12px"><a class="iconbtn" href="?date={{ prev|jdate_input }}">{{ m.icon('back') }}</a><b>{{ day|jdate_long }}</b>
+{% if not is_today %}<a class="iconbtn" href="?date={{ next|jdate_input }}" style="transform:scaleX(-1)">{{ m.icon('back') }}</a>{% else %}<span></span>{% endif %}</div>
+{% for r in items %}
+<div class="card"><div class="card-head" style="margin-bottom:4px"><h3>{{ r.author.full_name }} <small class="muted">{{ r.author.role_label }}</small></h3><span class="pill {{ '' if r.status == 'seen' else 'y' }}">{{ 'خوانده شد' if r.status == 'seen' else 'ارسال شد' }}</span></div>
+<p style="white-space:pre-line">{{ r.text }}</p><small class="muted">ارسال: {{ r.updated_at|jdate }}</small>
+{% if r.admin_comment %}<div class="alert success" style="margin-top:8px">پاسخ شما: {{ r.admin_comment }}</div>{% endif %}
+{% if r.status != 'seen' %}<form method="post" action="/daily/{{ r.id }}/seen" style="margin-top:8px;display:flex;gap:6px"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input name="comment" placeholder="پاسخ کوتاه (اختیاری)"><button class="btn sm">✓ خواندم</button></form>{% endif %}
+</div>
+{% else %}<div class="card">{{ m.empty('برای این روز گزارشی نرسیده است.') }}</div>{% endfor %}
+{% if missing %}<div class="card"><h3 style="margin-bottom:6px">هنوز گزارش نداده‌اند</h3><ul class="list">{% for u in missing %}<li><div class="avatar">⏳</div><div class="grow"><div class="t">{{ u.full_name }}</div><div class="s">{{ u.role_label }}</div></div>{% if u.phone %}<a class="btn sec sm" href="sms:{{ u.phone }}?body=لطفاً گزارش روزانه را ثبت کنید">پیامک</a>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

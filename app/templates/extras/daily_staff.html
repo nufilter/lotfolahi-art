@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}گزارش روزانه{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>گزارش روزانه</h1><div class="sub">{{ today_jalali()|fa }}</div></div></div>
+<div class="card">
+{% if today and today.status == 'seen' %}
+  <div class="alert success">مدیر گزارش امروز را خوانده است ✓{% if today.admin_comment %}<br>پاسخ مدیر: {{ today.admin_comment }}{% endif %}</div><p style="white-space:pre-line">{{ today.text }}</p>
+{% else %}
+  <form method="post" action="/daily"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <textarea name="text" required maxlength="6000" style="min-height:170px" placeholder="کارهای امروز، کلاس‌ها، مشکلات، پیشنهادها…">{{ today.text if today else '' }}</textarea>
+  <button class="btn block" style="margin-top:8px">{{ 'به‌روزرسانی و ارسال دوباره' if today else 'ارسال برای مدیر' }}</button></form>
+{% endif %}
+</div>
+{% set older = items|rejectattr('id', 'equalto', today.id if today else 0)|list %}
+{% if older %}<div class="card"><h3 style="margin-bottom:6px">گزارش‌های قبلی</h3><ul class="list">{% for r in older %}<li><div class="grow"><div class="t">{{ r.date|jdate_long }}</div><div class="s">{{ r.text|truncate(90) }}{% if r.admin_comment %}<br>پاسخ مدیر: {{ r.admin_comment }}{% endif %}</div></div><span class="pill {{ '' if r.status == 'seen' else 'y' }}">{{ 'خوانده شد' if r.status == 'seen' else 'ارسال شد' }}</span></li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

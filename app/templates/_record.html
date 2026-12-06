@@ -1,0 +1,17 @@
+{# پارامترها: record (خروجی student_record)، can_del #}
+{% import "_m.html" as m %}
+{% for day in record %}
+<div class="rec-day"><div class="rec-date">{{ day.date_j }}</div>
+{% for it in day['items'] %}
+  {% if it.kind == 'note' %}
+  <div class="rec-item note"><div class="rec-ic">✍</div><div class="grow"><div class="rec-text">{{ it.text }}</div><small class="muted">{{ it.author }}{% if it.cls %} · {{ it.cls }}{% endif %}</small></div>
+  {% if can_del and (user.role == 'admin' or it.author_id == user.id) %}<form method="post" action="/notes/{{ it.id }}/delete" class="inline" data-confirm="این نوشته حذف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="back" value="{{ path }}"><button class="iconbtn" aria-label="حذف">✕</button></form>{% endif %}</div>
+  {% elif it.kind == 'evaluation' %}
+  <div class="rec-item eval"><div class="rec-ic">★</div><div class="grow"><b>{{ it.title or 'ارزشیابی' }}</b>{% if it.score is not none %} <span class="pill">{{ it.score|fa }} از ۲۰</span>{% endif %}{% if it.text %}<div class="rec-text">{{ it.text }}</div>{% endif %}<small class="muted">{{ it.author }}{% if it.cls %} · {{ it.cls }}{% endif %}</small></div></div>
+  {% else %}
+  <div class="rec-item att"><div class="rec-ic">✓</div><div class="grow">{{ it.cls }}{% if it.topic %} · <small>{{ it.topic }}</small>{% endif %}{% if it.text %}<div class="s muted">{{ it.text }}</div>{% endif %}</div>
+  <span class="pill {{ 'g' if it.canceled else {'present':'','absent':'r','late':'y','excused':'g'}[it.status] }}">{{ it.status_label }}</span></div>
+  {% endif %}
+{% endfor %}
+</div>
+{% else %}<div class="card">{{ m.empty('هنوز چیزی در پرونده ثبت نشده است.') }}</div>{% endfor %}

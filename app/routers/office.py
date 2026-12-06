@@ -170,6 +170,7 @@ def student_detail(sid: int, request: Request, db: Session = Depends(get_db), us
     return render(request, "office/student_detail.html", {
         "s": s, "ens": ens, "att": att, "evals": evals,
         "ledger": shared.student_ledger(db, s.id) if user.role == "admin" else None,
+        "record": __import__("app.services.records", fromlist=["x"]).student_record(db, s.id, 40),
         "open_classes": [k for k in open_classes if k.id not in enrolled_ids],
         "total_balance": sum(e.balance for e in ens if e.status != "withdrawn")})
 
@@ -454,11 +455,8 @@ async def enroll_any(request: Request, db: Session = Depends(get_db), user=Depen
     return _do_enroll(db, request, user, k, form)
 
 
-def _do_enroll(db, request, user, k, form):
-    back = form.get("back") or f"/office/classes/{k.id}"
-    if not back.startswith("/office/"):
-        back = f"/office/classes/{k.id}"
-    s = db.get(Student, _int(form.get("student_id")))
+def enroll_student(db, user, k, student_id, form):
+    s = db.get(Student, _int(student_id))
     if not s:
         raise ValidationError("هنرجو را انتخاب کنید.")
     if k.status in ("finished", "canceled"):
@@ -477,12 +475,18 @@ def _do_enroll(db, request, user, k, form):
     if discount > fee:
         raise ValidationError("تخفیف نمی‌تواند بیشتر از شهریه باشد.")
     if existing:
-        if existing.status == "active":
-            raise ValidationError("این هنرجو قبلاً در این کلاس ثبت‌نام شده است.")
         existing.status, existing.fee, existing.discount = "active", fee, discount
     else:
         db.add(Enrollment(student_id=s.id, class_id=k.id, fee=fee, discount=discount,
                           note=opt_text(form.get("note"), 300), is_demo=s.is_demo and k.is_demo))
+    return s
+
+
+def _do_enroll(db, request, user, k, form):
+    back = form.get("back") or f"/office/classes/{k.id}"
+    if not back.startswith("/office/"):
+        back = f"/office/classes/{k.id}"
+    s = enroll_student(db, user, k, form.get("student_id"), form)
     audit(db, request, user, "enroll", f"{s.full_name} → {k.title}")
     db.commit()
     flash(request, f"«{s.full_name}» در کلاس «{k.title}» ثبت‌نام شد.")

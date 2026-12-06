@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}کارت‌به‌کارت{% endblock %}
+{% block content %}
+<div class="page-head"><h1>پرداخت‌های کارت‌به‌کارت</h1></div>
+<div class="tabs">{% for k, v in [('pending','در انتظار'),('approved','تأییدشده'),('rejected','ردشده')] %}<a href="?status={{ k }}" class="{{ 'on' if status == k }}">{{ v }}</a>{% endfor %}</div>
+{% for c in items %}
+<div class="card">
+  <div class="card-head" style="margin-bottom:4px"><h3><a href="/office/students/{{ c.student_id }}#finance">{{ c.student }}</a></h3>{{ m.money(c.amount) }}</div>
+  <dl class="kv"><dt>کلاس</dt><dd>{{ c.class_title }}</dd><dt>تاریخ واریز</dt><dd>{{ c.paid_date_j|fa }}</dd>{% if c.tracking %}<dt>پیگیری</dt><dd class="ltr">{{ c.tracking|fa }}</dd>{% endif %}
+  {% if c.card_last4 %}<dt>کارت</dt><dd class="ltr">****{{ c.card_last4|fa }}</dd>{% endif %}{% if c.note %}<dt>توضیح</dt><dd>{{ c.note }}</dd>{% endif %}<dt>مانده فعلی</dt><dd>{{ c.balance|money }}</dd>
+  <dt>وضعیت</dt><dd><span class="pill {{ {'pending':'y','approved':'','rejected':'r'}[c.status] }}">{{ c.status_label }}</span> {{ c.reject_reason }}</dd></dl>
+  {% if c.has_receipt %}<details style="margin-top:8px"><summary>عکس رسید</summary><img src="/office/claims/{{ c.id }}/receipt" alt="" loading="lazy" style="max-width:100%;border-radius:10px;margin-top:8px"></details>{% endif %}
+  {% if c.status == 'pending' %}<div class="actions" style="margin-top:10px">
+    <form method="post" action="/office/claims/{{ c.id }}/approve" class="inline" data-confirm="تأیید و ثبت در حساب هنرجو؟"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="btn">✓ تأیید و ثبت</button></form>
+    <form method="post" action="/office/claims/{{ c.id }}/reject" class="inline" style="display:flex;gap:6px"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input name="reason" placeholder="دلیل رد" style="min-height:42px"><button class="btn danger">رد</button></form>
+  </div>{% endif %}
+</div>
+{% else %}<div class="card">{{ m.empty('موردی نیست.') }}</div>{% endfor %}
+<div class="card" id="card"><h2 style="margin-bottom:8px">💳 کارت بانکی آموزشگاه</h2>
+<p class="muted" style="font-size:.85rem">در صفحه‌ی وضعیت مالی هنرجویان نمایش داده می‌شود.</p>
+<form method="post" action="/office/card"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <div class="row c2"><div class="field"><label>شماره کارت</label><input name="card_number" dir="ltr" inputmode="numeric" value="{{ card.card_number }}"></div>
+  <div class="field"><label>نام صاحب کارت</label><input name="card_holder" value="{{ card.card_holder }}"></div></div>
+  <div class="row c2"><div class="field"><label>بانک</label><input name="card_bank" value="{{ card.card_bank }}"></div>
+  <div class="field"><label>شبا (اختیاری)</label><input name="card_sheba" dir="ltr" value="{{ card.card_sheba }}"></div></div>
+  <button class="btn">ذخیره</button></form></div>
+{% endblock %}

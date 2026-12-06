@@ -335,3 +335,19 @@ table.ledger tr.total td{border-top:2px solid var(--line2);font-weight:800;color
 main.swap{animation:fadein .14s ease-out}
 @keyframes fadein{from{opacity:.4}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){main.swap{animation:none}#nprog{transition:none}}
+
+/* پرونده آموزشی و کارت بانکی */
+.rec-day{margin-bottom:14px}
+.rec-date{font-weight:800;color:var(--green);font-size:.88rem;margin:0 4px 6px;display:flex;align-items:center;gap:8px}
+.rec-date::after{content:"";flex:1;height:1px;background:var(--line2)}
+.rec-item{display:flex;gap:10px;align-items:flex-start;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.rec-item .grow{flex:1;min-width:0}
+.rec-ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--green-soft);color:var(--green);font-size:.95rem}
+.rec-item.note{border-right:4px solid var(--orange)}
+.rec-item.note .rec-ic{background:#FBE2D7;color:#A8421C}
+.rec-item.eval{border-right:4px solid var(--gold)}
+.rec-item.eval .rec-ic{background:#FAEBC6;color:#7A5410}
+.rec-text{white-space:pre-line;margin:2px 0 4px;line-height:1.8}
+.bank-card{background:linear-gradient(135deg,var(--bar),var(--primary-2));color:var(--on-bar);border-radius:16px;padding:16px 18px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.bank-card .num{font-size:1.35rem;font-weight:800;letter-spacing:2px;margin:10px 0 6px;text-align:left}
+.bank-card small{opacity:.85}

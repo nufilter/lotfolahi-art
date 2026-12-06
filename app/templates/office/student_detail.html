@@ -84,6 +84,10 @@
 
 {% if ledger %}<div id="finance" style="margin-top:18px">{% with led=ledger, admin=true %}{% include "_ledger.html" %}{% endwith %}</div>{% endif %}
 
+<h2 style="margin:18px 0 10px">📒 پرونده‌ی آموزشی</h2>
+{% if user.role == 'admin' %}{% with note_students=[(s.id, s.full_name)], note_class_id=none, back=path %}{% include "_note_form.html" %}{% endwith %}{% endif %}
+{% with can_del=true %}{% include "_record.html" %}{% endwith %}
+
 {% if evals %}
 <div class="card"><h2 style="margin-bottom:8px">ارزشیابی‌ها</h2>
 <ul class="list">{% for ev in evals %}<li><div class="grow"><div class="t">{{ ev.klass.title }}{% if ev.title %} · {{ ev.title }}{% endif %}</div><div class="s">{{ ev.comment }}</div><small>{{ ev.created_at|jdate_only }}</small></div>{% if ev.score is not none %}<span class="pill">{{ ev.score|fa }} از ۲۰</span>{% endif %}</li>{% endfor %}</ul>

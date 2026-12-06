@@ -65,7 +65,8 @@ trap 'rm -rf "$W"' EXIT
 cp -r "$ROOT/android/." "$W/"
 VCODE=$(date -u +%y%m%d%H)           # همیشه افزایشی
 VNAME="1.$(date -u +%Y%m%d.%H%M)"
-CLEAR=false; case "$APP_URL" in http://*) CLEAR=true;; esac
+CLEAR=false; ORIGIN="https://app.lotfolahi.local"
+case "$APP_URL" in http://*) CLEAR=true; ORIGIN="http://app.lotfolahi.local";; esac
 sed -i "s#__VERSION_CODE__#$VCODE#; s#__VERSION_NAME__#$VNAME#; s#__CLEARTEXT__#$CLEAR#" "$W/AndroidManifest.xml"
 ESC_URL=$(printf '%s' "$APP_URL" | sed 's/\\/\\\\/g; s/"/\\"/g')
 cat > "$W/src/ir/lotfolahi/art/Config.java" <<EOF
@@ -73,16 +74,24 @@ package ir.lotfolahi.art;
 
 final class Config {
     static final String APP_URL = "$ESC_URL";
+    static final String APP_ORIGIN = "$ORIGIN";
     static final String VERSION = "$VNAME";
     private Config() {}
 }
 EOF
 
+log "قرار دادن صفحات اپ داخل APK…"
+mkdir -p "$W/assets/www/static"
+cp -r "$ROOT/android/www/." "$W/assets/www/"
+for d in css fonts img; do cp -r "$ROOT/app/static/$d" "$W/assets/www/static/"; done
+rm -rf "$W/www"
+printf 'window.APP_CONFIG = { api: "%s", version: "%s" };\n' "$ESC_URL" "$VNAME" > "$W/assets/www/config.js"
+
 log "کامپایل منابع…"
 "$BTD/aapt2" compile --dir "$W/res" -o "$W/res.zip"
 mkdir -p "$W/gen" "$W/classes" "$W/dex"
 "$BTD/aapt2" link -I "$PLAT" --manifest "$W/AndroidManifest.xml" -o "$W/base.apk" "$W/res.zip" \
-  --java "$W/gen" --auto-add-overlay
+  --java "$W/gen" --auto-add-overlay -A "$W/assets"
 
 log "کامپایل جاوا…"
 javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options -nowarn -bootclasspath "$PLAT" -d "$W/classes" \

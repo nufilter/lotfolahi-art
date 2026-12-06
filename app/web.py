@@ -86,3 +86,4 @@ def theme_of(request, user):
 
 
 env.globals["THEMES"] = THEMES
+env.filters["zip"] = lambda a, b: list(zip(a, b))

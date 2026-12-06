@@ -21,6 +21,8 @@
   <small>{{ m.schedule(e.klass) }}</small><br><small>استاد: {{ e.klass.teacher.full_name if e.klass.teacher else '—' }}</small>
 </a>
 {% else %}<div class="card">{{ m.empty('هنوز در کلاسی ثبت‌نام نشده‌اید.') }}</div>{% endfor %}
+<h2 style="margin:14px 0 10px">📒 پرونده‌ی آموزشی</h2>
+{% with can_del=false %}{% include "_record.html" %}{% endwith %}
 {% if news %}<div class="card"><div class="card-head"><h2>اطلاعیه‌ها</h2><a href="/announcements">همه</a></div>
 <ul class="list">{% for a in news %}<li><div class="grow"><div class="t">{{ a.title }}</div><small>{{ a.created_at|jdate_only }}</small></div></li>{% endfor %}</ul></div>{% endif %}
 <div class="card flat" style="text-align:center"><small>{{ brand.address }}</small><br><a href="tel:{{ brand.phone }}">{{ brand.phone|fa }}</a> · <a class="ltr" href="https://instagram.com/{{ brand.instagram }}" rel="noopener">@{{ brand.instagram }}</a></div>

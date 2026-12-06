@@ -248,6 +248,75 @@ class Reminder(Base):
     klass: Mapped["ClassGroup | None"] = relationship()
 
 
+class ApiToken(Base):
+    """توکن ورود اپ اندروید (فقط هش آن ذخیره می‌شود)."""
+    __tablename__ = "api_tokens"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    session_version: Mapped[int] = mapped_column(Integer, default=1)
+    device: Mapped[str] = mapped_column(String(120), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    user: Mapped["User"] = relationship()
+
+
+class DailyNote(Base):
+    """نوشته‌ی روزانه‌ی مدیر یا استاد برای هنرجو — بخشی از پرونده‌ی آموزشی."""
+    __tablename__ = "daily_notes"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), index=True)
+    class_id: Mapped[int | None] = mapped_column(ForeignKey("classes.id", ondelete="SET NULL"), nullable=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    student: Mapped["Student"] = relationship()
+    klass: Mapped["ClassGroup | None"] = relationship()
+    author: Mapped["User | None"] = relationship()
+
+
+class PaymentClaim(Base):
+    """اعلام پرداخت کارت‌به‌کارت توسط هنرجو؛ با تأیید مدیر به پرداخت تبدیل می‌شود."""
+    __tablename__ = "payment_claims"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id", ondelete="CASCADE"), index=True)
+    amount: Mapped[int] = mapped_column(BigInteger)
+    paid_date: Mapped[date] = mapped_column(Date)
+    tracking: Mapped[str] = mapped_column(String(60), default="")
+    card_last4: Mapped[str] = mapped_column(String(4), default="")
+    note: Mapped[str] = mapped_column(String(300), default="")
+    receipt_file: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)  # pending | approved | rejected
+    reject_reason: Mapped[str] = mapped_column(String(300), default="")
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    payment_id: Mapped[int | None] = mapped_column(ForeignKey("payments.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    enrollment: Mapped["Enrollment"] = relationship()
+
+
+class StaffReport(Base):
+    """گزارش روزانه‌ی استاد یا منشی برای مدیر."""
+    __tablename__ = "staff_reports"
+    __table_args__ = (UniqueConstraint("author_id", "date", name="uq_report_day"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    text: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="sent")  # sent | seen
+    admin_comment: Mapped[str] = mapped_column(Text, default="")
+    seen_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    author: Mapped["User"] = relationship(foreign_keys=[author_id])
+
+
 class SmsLog(Base):
     __tablename__ = "sms_logs"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

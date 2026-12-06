@@ -39,8 +39,10 @@ def home(request: Request, db: Session = Depends(get_db), user=Depends(student_o
     ens = _enrollments(db, s)
     from . import shared
     led = shared.student_ledger(db, s.id)
+    from ..services import records
     return render(request, "student/home.html", {
         "s": s, "ens": ens, "balance": led["balance"], "led": led, "today_rem": today_reminders(db, user),
+        "record": records.student_record(db, s.id, 30),
         "news": db.scalars(visible_announcements(db, user).limit(3)).all()})
 
 
@@ -73,8 +75,13 @@ def payments_old():
 def finance(request: Request, db: Session = Depends(get_db), user=Depends(student_only)):
     from . import shared
     s = _student(user)
+    from ..services import records
+    from ..models import PaymentClaim
+    cl = db.scalars(select(PaymentClaim).join(Enrollment).where(Enrollment.student_id == s.id)
+                    .order_by(PaymentClaim.created_at.desc()).limit(20)).all()
     return render(request, "student/finance.html", {
-        "led": shared.student_ledger(db, s.id), "ens": _enrollments(db, s), "online": settings.payment_enabled})
+        "led": shared.student_ledger(db, s.id), "ens": _enrollments(db, s), "online": settings.payment_enabled,
+        "card": records.get_card(db), "claims": [records.claim_dict(c) for c in cl]})
 
 
 @router.post("/student/pay/{eid}")

@@ -82,6 +82,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=$DIR
+Environment=TZ=Asia/Tehran
 ExecStart=$DIR/venv/bin/uvicorn app.main:app --host $HOST --port $PORT --proxy-headers --forwarded-allow-ips 127.0.0.1 --workers 1
 Restart=always
 RestartSec=3
@@ -97,6 +98,7 @@ cat > /etc/systemd/system/$SVC-backup.service <<EOF
 Description=Art school nightly backup
 [Service]
 Type=oneshot
+Environment=TZ=Asia/Tehran
 WorkingDirectory=$DIR
 ExecStart=$DIR/venv/bin/python $DIR/cli.py backup
 EOF

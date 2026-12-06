@@ -12,7 +12,22 @@
     <div class="field"><label>مبلغ پرداخت (تومان)</label><input name="amount" data-money inputmode="numeric" dir="ltr" value="{{ e.balance }}"><div class="hint" data-money-hint></div></div>
     <button class="btn warm block">{{ m.icon('wallet') }} پرداخت آنلاین</button>
   </form>
-  {% else %}<p class="muted" style="font-size:.84rem">برای پرداخت شهریه به دفتر آموزشگاه مراجعه کنید یا با <a href="tel:{{ brand.phone }}">{{ brand.phone|fa }}</a> تماس بگیرید.</p>{% endif %}
+  {% endif %}
+  {% if card.enabled %}
+  <div class="bank-card" style="margin-top:10px"><small>{{ card.card_bank or 'کارت آموزشگاه' }}</small><div class="num" dir="ltr">{{ card.card_display|fa }}</div><div>{{ card.card_holder }}</div></div>
+  {% if card.card_sheba %}<p class="muted ltr" style="font-size:.8rem;margin-top:6px">{{ card.card_sheba }}</p>{% endif %}
+  <details style="margin-top:10px"><summary>اعلام پرداخت کارت‌به‌کارت</summary>
+  <form method="post" action="/student/claims" enctype="multipart/form-data" style="margin-top:10px">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="enrollment_id" value="{{ e.id }}">
+    <div class="field"><label>مبلغ واریزی (تومان)</label><input name="amount" data-money inputmode="numeric" dir="ltr" value="{{ e.balance }}" required><div class="hint" data-money-hint></div></div>
+    <div class="row c2"><div class="field"><label>تاریخ واریز</label><input name="date" dir="ltr" value="{{ today_jalali() }}"></div>
+    <div class="field"><label>شماره پیگیری</label><input name="tracking" dir="ltr" inputmode="numeric"></div></div>
+    <div class="row c2"><div class="field"><label>۴ رقم آخر کارت شما</label><input name="card_last4" dir="ltr" inputmode="numeric" maxlength="4"></div>
+    <div class="field"><label>عکس رسید (اختیاری)</label><input type="file" name="receipt" accept="image/*"></div></div>
+    <button class="btn warm">ارسال برای مدیر</button>
+  </form></details>
+  {% elif not online %}<p class="muted" style="font-size:.84rem">برای پرداخت شهریه به دفتر آموزشگاه مراجعه کنید یا با <a href="tel:{{ brand.phone }}">{{ brand.phone|fa }}</a> تماس بگیرید.</p>{% endif %}
 </div>
 {% endfor %}
+{% if claims %}<div class="card"><h2 style="margin-bottom:6px">پرداخت‌های اعلام‌شده</h2><ul class="list">{% for c in claims %}<li><div class="grow"><div class="t">{{ c.amount|money }} تومان · {{ c.class_title }}</div><small>{{ c.paid_date_j|fa }}{% if c.reject_reason %} · {{ c.reject_reason }}{% endif %}</small></div><span class="pill {{ {'pending':'y','approved':'','rejected':'r'}[c.status] }}">{{ c.status_label }}</span></li>{% endfor %}</ul></div>{% endif %}
 {% endblock %}

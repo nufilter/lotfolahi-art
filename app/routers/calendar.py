@@ -83,17 +83,16 @@ def _int(v, d):
         return d
 
 
-@router.get("/calendar")
-def calendar(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
+def month_data(db: Session, user, y=None, m=None, d=None):
     today = jdatetime.date.today()
-    y = _int(request.query_params.get("y"), today.year)
-    m = _int(request.query_params.get("m"), today.month)
+    y = _int(y, today.year)
+    m = _int(m, today.month)
     if not (1 <= m <= 12) or not (1300 <= y <= 1500):
         y, m = today.year, today.month
     first = jdatetime.date(y, m, 1)
     nxt = jdatetime.date(y + (m == 12), m % 12 + 1, 1)
     ndays = (nxt.togregorian() - first.togregorian()).days
-    d_sel = _int(request.query_params.get("d"), today.day if (y, m) == (today.year, today.month) else 1)
+    d_sel = _int(d, today.day if (y, m) == (today.year, today.month) else 1)
     d_sel = min(max(d_sel, 1), ndays)
 
     g_start = first.togregorian()
@@ -114,30 +113,23 @@ def calendar(request: Request, db: Session = Depends(get_db), user=Depends(curre
         cells.append(None)
 
     sel_g = g_start + timedelta(days=d_sel - 1)
-    upcoming_end = date.today() + timedelta(days=14)
-    upcoming = [r for r in visible_reminders(db, user, date.today(), upcoming_end)]
+    upcoming = visible_reminders(db, user, date.today(), date.today() + timedelta(days=14))
     prev_y, prev_m = (y - 1, 12) if m == 1 else (y, m - 1)
     next_y, next_m = (y + 1, 1) if m == 12 else (y, m + 1)
-    share_classes = []
-    if user.role in ("admin", "secretary"):
-        share_classes = classes
-    elif user.role == "teacher":
-        share_classes = classes
-    return render(request, "calendar.html", {
+    share_classes = classes if user.role in ("admin", "secretary", "teacher") else []
+    return {
         "y": y, "m": m, "month_name": MONTHS[m - 1], "cells": cells, "d_sel": d_sel,
         "sel_g": sel_g, "sel_j": jdatetime.date(y, m, d_sel), "sel_holiday": SOLAR_HOLIDAYS.get((m, d_sel)),
         "sel_rems": by_day.get(d_sel, []), "sel_classes": classes_on(classes, sel_g),
         "upcoming": upcoming, "prev": (prev_y, prev_m), "next": (next_y, next_m),
         "today_j": today, "scopes": {k: v for k, v in SCOPES.items() if can_share(user, k)},
-        "share_classes": share_classes, "weekday_names": WEEKDAYS})
+        "share_classes": share_classes, "weekday_names": WEEKDAYS}
 
 
-@router.post("/calendar/reminders")
-async def reminder_create(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
-    form = await read_form(request)
+def create_reminder(db: Session, user, form):
     day = parse_jdate(form.get("date"), "تاریخ", required=True)
     title = require_text(form.get("title"), "عنوان یادآوری", 160)
-    scope = form.get("scope", "personal")
+    scope = form.get("scope") or "personal"
     if scope not in SCOPES or not can_share(user, scope):
         raise Forbidden("شما اجازه‌ی ساخت این نوع یادآوری را ندارید.")
     class_id = None
@@ -151,24 +143,42 @@ async def reminder_create(request: Request, db: Session = Depends(get_db), user=
     r = Reminder(owner_id=user.id, title=title, note=opt_text(form.get("note"), 2000), date=day,
                  time=parse_time(form.get("time"), "ساعت"), scope=scope, class_id=class_id, is_demo=user.is_demo)
     db.add(r)
-    if scope != "personal":
-        audit(db, request, user, "reminder_shared", f"{scope}: {title}")
+    return r
+
+
+def delete_reminder(db: Session, user, rid: int):
+    r = db.get(Reminder, rid)
+    if not r:
+        raise NotFound("یادآوری پیدا نشد.")
+    if r.owner_id != user.id and user.role != "admin":
+        raise Forbidden("فقط سازنده‌ی یادآوری یا مدیر می‌تواند آن را حذف کند.")
+    db.delete(r)
+    return r
+
+
+@router.get("/calendar")
+def calendar(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
+    q = request.query_params
+    return render(request, "calendar.html", month_data(db, user, q.get("y"), q.get("m"), q.get("d")))
+
+
+@router.post("/calendar/reminders")
+async def reminder_create(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
+    form = await read_form(request)
+    r = create_reminder(db, user, form)
+    if r.scope != "personal":
+        audit(db, request, user, "reminder_shared", f"{r.scope}: {r.title}")
     db.commit()
     flash(request, "یادآوری ثبت شد.")
-    j = jdatetime.date.fromgregorian(date=day)
+    j = jdatetime.date.fromgregorian(date=r.date)
     return redirect(f"/calendar?y={j.year}&m={j.month}&d={j.day}")
 
 
 @router.post("/calendar/reminders/{rid}/delete")
 async def reminder_delete(rid: int, request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
     await read_form(request)
-    r = db.get(Reminder, rid)
-    if not r:
-        raise NotFound("یادآوری پیدا نشد.")
-    if r.owner_id != user.id and user.role != "admin":
-        raise Forbidden("فقط سازنده‌ی یادآوری یا مدیر می‌تواند آن را حذف کند.")
+    r = delete_reminder(db, user, rid)
     j = jdatetime.date.fromgregorian(date=r.date)
-    db.delete(r)
     db.commit()
     flash(request, "یادآوری حذف شد.")
     return redirect(f"/calendar?y={j.year}&m={j.month}&d={j.day}")

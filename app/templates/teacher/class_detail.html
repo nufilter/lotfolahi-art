@@ -17,6 +17,7 @@
   <ul class="list">{% for se in sessions %}<li><a class="rowlink" href="/teacher/classes/{{ k.id }}/attendance?date={{ se.date|jdate_input }}"><div class="avatar">{{ m.icon('cal') }}</div><div class="grow"><div class="t">{{ se.date|jdate_long }}</div><div class="s">{{ se.topic or '—' }}</div></div></a>{% if se.status == 'canceled' %}<span class="pill r">لغو</span>{% endif %}</li>
   {% else %}<li>{{ m.empty('هنوز جلسه‌ای ثبت نشده است.') }}</li>{% endfor %}</ul>
 </div>
+{% if roster %}{% with note_students=roster|map(attribute='student')|map(attribute='id')|zip(roster|map(attribute='student')|map(attribute='full_name')), note_class_id=k.id, back=path %}{% include "_note_form.html" %}{% endwith %}{% endif %}
 <div class="card" id="evals">
   <h2 style="margin-bottom:8px">ارزشیابی</h2>
   {% if roster %}

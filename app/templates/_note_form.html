@@ -1,0 +1,11 @@
+{# پارامترها: note_students [(id, name)], note_class_id، back #}
+<details class="card" style="display:block"><summary>✍ نوشته برای امروز در پرونده‌ی هنرجو</summary>
+<form method="post" action="/notes" style="margin-top:10px">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
+  {% if note_class_id %}<input type="hidden" name="class_id" value="{{ note_class_id }}">{% endif %}
+  {% if note_students|length == 1 %}<input type="hidden" name="student_id" value="{{ note_students[0][0] }}">
+  {% else %}<div class="field"><label>هنرجویان</label>{% for sid, name in note_students %}<label class="check"><input type="checkbox" name="student_id" value="{{ sid }}"> {{ name }}</label>{% endfor %}</div>{% endif %}
+  <div class="field"><label>تاریخ</label><input name="date" dir="ltr" inputmode="numeric" value="{{ today_jalali() }}"></div>
+  <div class="field"><label>متن (هنرجو در صفحه‌ی خانه می‌بیند)</label><textarea name="text" required maxlength="3000" style="min-height:110px"></textarea></div>
+  <button class="btn">ثبت در پرونده</button>
+</form></details>

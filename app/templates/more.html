@@ -5,6 +5,8 @@
 <div class="tiles">
   <a class="tile" href="/attendance"><span class="ic">{{ m.icon('check') }}</span>حضور و غیاب<small class="muted">کارنامه کلاس‌ها</small></a>
   <a class="tile" href="/calendar"><span class="ic">{{ m.icon('cal') }}</span>تقویم<small class="muted">برنامه و یادآوری</small></a>
+  <a class="tile" href="/daily"><span class="ic">📝</span>{{ 'گزارش‌های کارکنان' if user.role == 'admin' else 'گزارش روزانه' }}<small class="muted">{{ 'بررسی روزانه' if user.role == 'admin' else 'ارسال برای مدیر' }}</small></a>
+  {% if user.role == 'admin' %}<a class="tile" href="/office/claims"><span class="ic">🧾</span>کارت‌به‌کارت<small class="muted">تأیید پرداخت‌ها و کارت</small></a>{% endif %}
   <a class="tile" href="/office/courses"><span class="ic">{{ m.icon('book') }}</span>درس‌ها<small class="muted">تعریف درس‌ها</small></a>
   <a class="tile" href="/announcements"><span class="ic">{{ m.icon('bell') }}</span>اطلاعیه‌ها<small class="muted">انتشار برای گروه‌ها</small></a>
   <a class="tile" href="/office/sms"><span class="ic">{{ m.icon('sms') }}</span>پیامک<small class="muted">ارسال و گزارش</small></a>

@@ -48,11 +48,9 @@ def announcements(request: Request, db: Session = Depends(get_db), user=Depends(
                                                   "classes": postable_classes(db, user) if can_post else []})
 
 
-@router.post("/announcements")
-async def announcement_create(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
+def create_announcement(db, user, form):
     if user.role not in ("admin", "secretary", "teacher"):
         raise Forbidden()
-    form = await read_form(request)
     title = require_text(form.get("title"), "عنوان اطلاعیه", 160)
     body = opt_text(form.get("body"), 4000)
     audience = form.get("audience", "all")
@@ -69,8 +67,16 @@ async def announcement_create(request: Request, db: Session = Depends(get_db), u
         allowed = {c.id for c in postable_classes(db, user)}
         if class_id not in allowed:
             raise ValidationError("کلاس مخاطب را انتخاب کنید.")
-    db.add(Announcement(title=title, body=body, audience=audience, class_id=class_id, created_by=user.id))
-    audit(db, request, user, "announcement_create", title)
+    a = Announcement(title=title, body=body, audience=audience, class_id=class_id, created_by=user.id)
+    db.add(a)
+    return a
+
+
+@router.post("/announcements")
+async def announcement_create(request: Request, db: Session = Depends(get_db), user=Depends(current_user)):
+    form = await read_form(request)
+    a = create_announcement(db, user, form)
+    audit(db, request, user, "announcement_create", a.title)
     db.commit()
     flash(request, "اطلاعیه منتشر شد.")
     return redirect("/announcements")
